@@ -4,8 +4,10 @@ Antarmuka web untuk memantau telemetri dan mengendalikan perangkat IoT Sentra.
 Aplikasi ini hanya untuk melihat dan mengendalikan; seluruh manajemen (zona,
 perangkat, channel, akun) berada di menu **Pengaturan**.
 
-Dokumen produk dan kontrak API ada di repositori backend `sentra-api/`
-(`PRD.md`, `schema.sql`, `STRUCTURE.md`).
+Dokumen produk dan kontrak API ada di repositori backend
+[`angslhn/Sentra-API`](https://github.com/angslhn/Sentra-API) (`PRD.md`,
+`schema.sql`, `STRUCTURE.md`). Repositori ini adalah dashboard-nya:
+[`angslhn/Sentra`](https://github.com/angslhn/Sentra).
 
 ## Teknologi
 

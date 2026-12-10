@@ -17,6 +17,7 @@ import * as DeviceService from '@/services/device'
 
 import ChannelTile from './_components/ChannelTile'
 import CommandList from './_components/CommandList'
+import HistoryPanel from './_components/HistoryPanel'
 
 import type { ReactElement } from 'react'
 import type {
@@ -211,6 +212,12 @@ const DevicePage = (): ReactElement => {
           <CommandList commands={commands} />
         </SectionCard>
       </div>
+
+      <HistoryPanel
+        deviceId={device.device_id}
+        channels={channels}
+        refreshKey={device.last_seq}
+      />
     </div>
   )
 }

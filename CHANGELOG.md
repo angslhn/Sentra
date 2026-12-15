@@ -74,6 +74,9 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 - Scrollbar bawaan browser diganti scrollbar ramping bertema gelap yang serasi
   dengan aksen Sentra, berlaku untuk halaman utama, panel modal, tabel, tab
   pengaturan, dan daftar opsi `Select` di Chromium/WebKit maupun Firefox.
+- Label dan placeholder input halaman masuk dan daftar diperhalus: "Username"
+  menjadi "Nama Pengguna" dengan contoh `Mis. admin123`, sedangkan placeholder
+  kata sandi kini menjelaskan tindakan yang diminta.
 
 ### Diperbaiki
 

@@ -54,14 +54,14 @@ const SignInPage = (): ReactElement => {
           void handleSubmit()
         }}
       >
-        <Field label="Username">
+        <Field label="Nama Pengguna">
           <input
             className="input"
             type="text"
             autoComplete="username"
             value={username}
             onChange={(event): void => setUsername(event.target.value)}
-            placeholder="mis. aangsolihin"
+            placeholder="Mis. admin123"
             required
           />
         </Field>
@@ -73,7 +73,7 @@ const SignInPage = (): ReactElement => {
             autoComplete="current-password"
             value={password}
             onChange={(event): void => setPassword(event.target.value)}
-            placeholder="Kata sandi"
+            placeholder="Masukkan kata sandi"
             required
           />
         </Field>

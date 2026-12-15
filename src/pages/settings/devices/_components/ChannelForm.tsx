@@ -278,7 +278,7 @@ const ChannelForm = ({
             type="text"
             value={unit}
             onChange={(event): void => setUnit(event.target.value)}
-            placeholder="mis. °C"
+            placeholder="Mis. °C"
             maxLength={16}
           />
         </Field>
@@ -322,7 +322,7 @@ const ChannelForm = ({
               type="text"
               value={trueLabel}
               onChange={(event): void => setTrueLabel(event.target.value)}
-              placeholder="mis. Nyala"
+              placeholder="Mis. Nyala"
               maxLength={40}
             />
           </Field>
@@ -333,7 +333,7 @@ const ChannelForm = ({
               type="text"
               value={falseLabel}
               onChange={(event): void => setFalseLabel(event.target.value)}
-              placeholder="mis. Mati"
+              placeholder="Mis. Mati"
               maxLength={40}
             />
           </Field>

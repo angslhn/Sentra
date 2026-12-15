@@ -143,7 +143,7 @@ const DeviceSettingsPage = (): ReactElement => {
                 type="text"
                 value={name}
                 onChange={(event): void => setName(event.target.value)}
-                placeholder="mis. Node Ruang Tamu"
+                placeholder="Mis. Node Ruang Tamu"
                 maxLength={80}
                 required
               />

@@ -118,7 +118,7 @@ const SignUpPage = (): ReactElement => {
         }}
       >
         <Field
-          label="Username"
+          label="Nama Pengguna"
           hint="3–32 karakter: huruf, angka, titik, garis bawah, atau tanda hubung."
         >
           <input
@@ -127,7 +127,7 @@ const SignUpPage = (): ReactElement => {
             autoComplete="username"
             value={username}
             onChange={(event): void => setUsername(event.target.value)}
-            placeholder="mis. aangsolihin"
+            placeholder="Mis. admin123"
             required
           />
         </Field>
@@ -139,7 +139,7 @@ const SignUpPage = (): ReactElement => {
             autoComplete="new-password"
             value={password}
             onChange={(event): void => setPassword(event.target.value)}
-            placeholder="Kata sandi"
+            placeholder="Buat kata sandi, min. 8 karakter"
             required
           />
         </Field>
@@ -151,7 +151,7 @@ const SignUpPage = (): ReactElement => {
             autoComplete="new-password"
             value={confirmPassword}
             onChange={(event): void => setConfirmPassword(event.target.value)}
-            placeholder="Ulangi kata sandi"
+            placeholder="Ketik ulang kata sandi"
             required
           />
         </Field>

@@ -123,7 +123,7 @@ const ZoneSettingsPage = (): ReactElement => {
                 type="text"
                 value={name}
                 onChange={(event): void => setName(event.target.value)}
-                placeholder="mis. Ruang Tamu"
+                placeholder="Mis. Ruang Tamu"
                 maxLength={60}
                 required
               />

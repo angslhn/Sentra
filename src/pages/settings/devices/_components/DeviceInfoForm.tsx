@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
+import Select from '@/components/ui/Select'
 import { toErrorMessage } from '@/helpers/apiError'
 import * as DeviceService from '@/services/device'
 
@@ -22,6 +23,10 @@ const DeviceInfoForm = ({ device, zones, onSaved }: DeviceInfoFormProps): ReactE
   const [isActive, setIsActive] = useState(device.is_active)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const zoneOptions = [
+    { value: '', label: 'Tanpa zona' },
+    ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
+  ]
 
   const handleSubmit = async (): Promise<void> => {
     if (busy) return
@@ -64,20 +69,7 @@ const DeviceInfoForm = ({ device, zones, onSaved }: DeviceInfoFormProps): ReactE
         </Field>
 
         <Field label="Zona">
-          <select
-            className="select"
-            value={zoneId}
-            onChange={(event): void => setZoneId(event.target.value)}
-          >
-            <option value="">Tanpa zona</option>
-            {zones.map(
-              (zone): ReactElement => (
-                <option key={zone.id} value={zone.id}>
-                  {zone.name}
-                </option>
-              ),
-            )}
-          </select>
+          <Select value={zoneId} onChange={setZoneId} options={zoneOptions} />
         </Field>
       </div>
 

@@ -67,6 +67,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   dan 48 terhubung ke LED RGB onboard tergantung revisi board ESP32-S3-DevKitC-1
   (v1.1 = 38, v1.0 = 48), sehingga keduanya dihindari. GPIO 39–42 tetap dipakai
   sebagai GPIO biasa dengan catatan pin JTAG.
+- Seluruh kotak pilihan native `<select>` di dashboard diganti komponen
+  `Select` berbasis `@headlessui/react` `Listbox` dengan gaya kolom form Sentra.
+  Daftar opsi kini dapat dinavigasi dengan keyboard dan tidak terpotong kontainer,
+  serta lebarnya mengikuti tombol pemicu di mobile maupun desktop.
 
 ### Diperbaiki
 

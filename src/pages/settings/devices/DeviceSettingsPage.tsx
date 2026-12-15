@@ -10,6 +10,7 @@ import CredentialsPanel from '@/components/shared/CredentialsPanel'
 import EmptyState from '@/components/ui/EmptyState'
 import Field from '@/components/ui/Field'
 import SectionCard from '@/components/ui/SectionCard'
+import Select from '@/components/ui/Select'
 import Spinner from '@/components/ui/Spinner'
 import { toErrorMessage } from '@/helpers/apiError'
 import { formatRelativeTime } from '@/helpers/format'
@@ -46,6 +47,10 @@ const DeviceSettingsPage = (): ReactElement => {
 
   const devices = data?.devices ?? []
   const zones = data?.zones ?? []
+  const zoneOptions = [
+    { value: '', label: 'Tanpa zona' },
+    ...zones.map((zone) => ({ value: zone.id, label: zone.name })),
+  ]
 
   const handleCreate = async (): Promise<void> => {
     if (busy) return
@@ -145,20 +150,7 @@ const DeviceSettingsPage = (): ReactElement => {
             </Field>
 
             <Field label="Zona">
-              <select
-                className="select"
-                value={zoneId}
-                onChange={(event): void => setZoneId(event.target.value)}
-              >
-                <option value="">Tanpa zona</option>
-                {zones.map(
-                  (zone): ReactElement => (
-                    <option key={zone.id} value={zone.id}>
-                      {zone.name}
-                    </option>
-                  ),
-                )}
-              </select>
+              <Select value={zoneId} onChange={setZoneId} options={zoneOptions} />
             </Field>
           </div>
 

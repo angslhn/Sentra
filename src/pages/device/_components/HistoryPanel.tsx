@@ -6,6 +6,7 @@ import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
 import EmptyState from '@/components/ui/EmptyState'
 import SectionCard from '@/components/ui/SectionCard'
+import Select from '@/components/ui/Select'
 import Spinner from '@/components/ui/Spinner'
 import { toErrorMessage } from '@/helpers/apiError'
 import { formatNumber } from '@/helpers/format'
@@ -126,23 +127,19 @@ const HistoryPanel = ({ deviceId, channels, refreshKey }: HistoryPanelProps): Re
       }
     >
       <div className="history-toolbar">
-        <label className="history-field">
+        <div className="history-field">
           <span>Channel</span>
-          <select
-            className="select"
+          <Select
+            aria-label="Channel"
             value={activeChannel}
-            onChange={(event): void => setChannel(event.target.value)}
-          >
-            {numericChannels.map(
-              (item): ReactElement => (
-                <option key={item.channel} value={item.channel}>
-                  {item.channel} · {item.key}
-                  {item.unit !== null ? ` (${item.unit})` : ''}
-                </option>
-              ),
-            )}
-          </select>
-        </label>
+            onChange={setChannel}
+            placeholder="Pilih channel"
+            options={numericChannels.map((item) => ({
+              value: item.channel,
+              label: `${item.channel} · ${item.key}${item.unit !== null ? ` (${item.unit})` : ''}`,
+            }))}
+          />
+        </div>
 
         <RangePicker value={rangeId} onChange={setRangeId} disabled={loading} />
 

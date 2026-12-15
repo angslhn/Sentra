@@ -74,3 +74,17 @@ export const BackIcon = ({ className }: IconProps): ReactElement => (
     <path d="M12 19l-7-7 7-7" />
   </svg>
 )
+
+/** Ikon panah bawah untuk pemicu kotak pilihan. */
+export const CaretDownIcon = ({ className }: IconProps): ReactElement => (
+  <svg {...baseProps} className={className}>
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+)
+
+/** Ikon centang untuk opsi kotak pilihan yang terpilih. */
+export const CheckIcon = ({ className }: IconProps): ReactElement => (
+  <svg {...baseProps} className={className}>
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+)

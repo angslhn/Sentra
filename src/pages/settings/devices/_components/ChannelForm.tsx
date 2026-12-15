@@ -3,11 +3,17 @@ import { useState } from 'react'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
 import Field from '@/components/ui/Field'
+import Select from '@/components/ui/Select'
 import { toErrorMessage } from '@/helpers/apiError'
-import { channelDataTypeLabel, channelKindLabel } from '@/helpers/labels'
+import {
+  channelDataTypeLabel,
+  channelDirectionLabel,
+  channelKindLabel,
+} from '@/helpers/labels'
 import * as ChannelService from '@/services/channel'
 
 import type { FormEvent, ReactElement } from 'react'
+import type { SelectOption } from '@/components/ui/Select'
 import type {
   Channel,
   ChannelDataType,
@@ -19,6 +25,22 @@ import type {
 
 const CHANNEL_PATTERN = /^V[0-9]{1,3}$/
 const KEY_PATTERN = /^[a-z][a-z0-9_]{1,63}$/
+
+const KIND_OPTIONS: SelectOption<ChannelKind>[] = (
+  Object.keys(channelKindLabel) as ChannelKind[]
+).map((kind): SelectOption<ChannelKind> => ({ value: kind, label: channelKindLabel[kind] }))
+
+const EVENT_DATA_TYPE_OPTIONS: SelectOption<ChannelDataType>[] = [
+  { value: 'boolean', label: 'Boolean' },
+  { value: 'string', label: 'Teks' },
+]
+
+const DIRECTION_OPTIONS: SelectOption<ChannelDirection | ''>[] = [
+  { value: '', label: 'Pilih arah' },
+  { value: 'in', label: channelDirectionLabel.in },
+  { value: 'out', label: channelDirectionLabel.out },
+  { value: 'both', label: channelDirectionLabel.both },
+]
 
 export type ChannelFormProps = {
   deviceId: string
@@ -59,7 +81,7 @@ const ChannelForm = ({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const widgetOptions: { value: ChannelWidget; label: string }[] =
+  const widgetOptions: SelectOption<ChannelWidget>[] =
     kind === 'sensor'
       ? [
           { value: 'line_chart', label: 'Grafik garis' },
@@ -235,50 +257,19 @@ const ChannelForm = ({
         </Field>
 
         <Field label="Jenis channel">
-          <select
-            className="select"
-            value={kind}
-            onChange={(event): void => applyKind(event.target.value as ChannelKind)}
-          >
-            {(Object.keys(channelKindLabel) as ChannelKind[]).map(
-              (item): ReactElement => (
-                <option key={item} value={item}>
-                  {channelKindLabel[item]}
-                </option>
-              ),
-            )}
-          </select>
+          <Select value={kind} onChange={applyKind} options={KIND_OPTIONS} />
         </Field>
 
         <Field label="Tipe data">
           {kind === 'event' ? (
-            <select
-              className="select"
-              value={dataType}
-              onChange={(event): void => setDataType(event.target.value as ChannelDataType)}
-            >
-              <option value="boolean">Boolean</option>
-              <option value="string">Teks</option>
-            </select>
+            <Select value={dataType} onChange={setDataType} options={EVENT_DATA_TYPE_OPTIONS} />
           ) : (
             <input className="input" type="text" value={channelDataTypeLabel[dataType]} readOnly />
           )}
         </Field>
 
         <Field label="Widget dashboard">
-          <select
-            className="select"
-            value={widget}
-            onChange={(event): void => setWidget(event.target.value as ChannelWidget)}
-          >
-            {widgetOptions.map(
-              (option): ReactElement => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ),
-            )}
-          </select>
+          <Select value={widget} onChange={setWidget} options={widgetOptions} />
         </Field>
 
         <Field label="Satuan" hint="Opsional, maks. 16 karakter.">
@@ -319,18 +310,7 @@ const ChannelForm = ({
 
       {kind === 'event' && (
         <Field label="Arah interaksi" hint="Tentukan apakah dashboard boleh mengirim event.">
-          <select
-            className="select"
-            value={direction}
-            onChange={(event): void =>
-              setDirection(event.target.value as ChannelDirection | '')
-            }
-          >
-            <option value="">Pilih arah</option>
-            <option value="in">Masuk saja</option>
-            <option value="out">Keluar saja</option>
-            <option value="both">Dua arah</option>
-          </select>
+          <Select value={direction} onChange={setDirection} options={DIRECTION_OPTIONS} />
         </Field>
       )}
 

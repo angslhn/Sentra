@@ -8,6 +8,7 @@ import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import EmptyState from '@/components/ui/EmptyState'
 import Field from '@/components/ui/Field'
 import SectionCard from '@/components/ui/SectionCard'
+import Select from '@/components/ui/Select'
 import Spinner from '@/components/ui/Spinner'
 import { toErrorMessage } from '@/helpers/apiError'
 import { formatDateTime } from '@/helpers/format'
@@ -16,7 +17,13 @@ import useAsyncData from '@/hooks/useAsyncData'
 import * as ZoneService from '@/services/zone'
 
 import type { FormEvent, ReactElement } from 'react'
+import type { SelectOption } from '@/components/ui/Select'
 import type { Zone, ZoneKind } from '@/@types/api'
+
+const ZONE_KIND_OPTIONS: SelectOption<ZoneKind>[] = [
+  { value: 'room', label: 'Ruangan' },
+  { value: 'area', label: 'Area' },
+]
 
 /** Pengelolaan zona (ruangan atau area). */
 const ZoneSettingsPage = (): ReactElement => {
@@ -123,14 +130,7 @@ const ZoneSettingsPage = (): ReactElement => {
             </Field>
 
             <Field label="Jenis zona">
-              <select
-                className="select"
-                value={kind}
-                onChange={(event): void => setKind(event.target.value as ZoneKind)}
-              >
-                <option value="room">Ruangan</option>
-                <option value="area">Area</option>
-              </select>
+              <Select value={kind} onChange={setKind} options={ZONE_KIND_OPTIONS} />
             </Field>
           </div>
 

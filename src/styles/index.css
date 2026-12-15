@@ -1793,3 +1793,50 @@ table.data tbody tr:last-child td {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ========================================================================== */
+/* Scrollbar kustom                                                           */
+/* ========================================================================== */
+
+/*
+ * Firefox dan browser lain yang mendukung standar CSS Scrollbars tetapi tidak
+ * mendukung pseudo-elemen Chromium. Aturan standar sengaja dibatasi lewat
+ * @supports agar tidak menimpa ::-webkit-scrollbar di Chromium/Safari modern.
+ */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+}
+
+/* Chromium dan WebKit: thumb ramping dengan ruang transparan di sekelilingnya. */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--border-strong);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #3d5b8a;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: var(--accent);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}

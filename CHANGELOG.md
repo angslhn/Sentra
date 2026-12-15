@@ -71,6 +71,9 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   `Select` berbasis `@headlessui/react` `Listbox` dengan gaya kolom form Sentra.
   Daftar opsi kini dapat dinavigasi dengan keyboard dan tidak terpotong kontainer,
   serta lebarnya mengikuti tombol pemicu di mobile maupun desktop.
+- Scrollbar bawaan browser diganti scrollbar ramping bertema gelap yang serasi
+  dengan aksen Sentra, berlaku untuk halaman utama, panel modal, tabel, tab
+  pengaturan, dan daftar opsi `Select` di Chromium/WebKit maupun Firefox.
 
 ### Diperbaiki
 

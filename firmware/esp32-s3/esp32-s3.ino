@@ -177,7 +177,7 @@ const uint8_t PIN_GARAGE = 9;
 const uint8_t PIN_BUZZER = 10;
 const uint8_t PIN_ALARM_LED = 11;
 const uint8_t PIN_FAN = 12;
-const uint8_t PIN_LAMP[6] = {13, 14, 38, 39, 40, 41};
+const uint8_t PIN_LAMP[6] = {13, 14, 47, 39, 40, 41}; // 38/48 dihindari: LED RGB onboard
 
 const uint8_t PIN_SOIL = 1;      // ADC1
 const uint8_t PIN_PUMP = 2;

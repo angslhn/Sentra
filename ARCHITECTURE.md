@@ -209,7 +209,9 @@ perubahan pin harus mengubah firmware juga.
 | 0, 3, 45, 46   | Hati-hati    | Strapping pin                                       |
 | 1 – 10         | ADC1         | Aman untuk input analog saat WiFi aktif             |
 | 11 – 20        | ADC2         | Tidak bisa dipakai sebagai analog saat WiFi aktif   |
-| 38 – 42, 47, 48 | Bebas       | Dipakai dokumen ini untuk aktuator                  |
+| 39 – 42        | Hati-hati    | Pin JTAG; aman sebagai GPIO tanpa JTAG eksternal   |
+| 38, 48         | **Hindari**  | LED RGB onboard (v1.1 = 38, v1.0 = 48)             |
+| 47             | Bebas        | Dipakai dokumen ini untuk aktuator                  |
 
 ### 6.2 ESP32-S3 — Sektor Rumah
 
@@ -226,12 +228,12 @@ perubahan pin harus mengubah firmware juga.
 | Kipas                | Dinamo + driver | 12   | `V8`    | MOSFET + dioda flyback        |
 | Lampu dapur 1        | LED putih       | 13   | `V9`    | Resistor 220 Ω                |
 | Lampu ruang tengah   | LED putih       | 14   | `V10`   | Resistor 220 Ω                |
-| Lampu kamar          | LED putih       | 38   | `V11`   | Resistor 220 Ω                |
+| Lampu kamar          | LED putih       | 47   | `V11`   | Resistor 220 Ω                |
 | Lampu dapur 2        | LED putih       | 39   | `V12`   | Resistor 220 Ω                |
 | Lampu garasi         | LED putih       | 40   | `V13`   | Resistor 220 Ω                |
 | Lampu depan          | LED putih       | 41   | `V14`   | Resistor 220 Ω                |
 
-Jumlah pin terpakai: 15 (3 input: GPIO 4, 6, 7; 12 output: GPIO 5, 8–14, 38–41).
+Jumlah pin terpakai: 15 (3 input: GPIO 4, 6, 7; 12 output: GPIO 5, 8–14, 39–41, 47).
 
 ### 6.3 ESP32-S3 — Sektor Belakang
 
@@ -247,7 +249,7 @@ Jumlah pin terpakai: 15 (3 input: GPIO 4, 6, 7; 12 output: GPIO 5, 8–14, 38–
 | GPIO      | Rencana pemakaian                                  |
 | --------- | -------------------------------------------------- |
 | 15, 16, 17, 18 | I2S mikrofon/speaker untuk rencana fitur suara |
-| 47, 48    | Cadangan sensor tambahan                           |
+| 38, 48    | Dihindari karena terhubung ke LED RGB onboard (tergantung revisi board) |
 
 ### 6.5 Batasan GPIO ESP32-DevKit V1 (`dev_jalan`)
 

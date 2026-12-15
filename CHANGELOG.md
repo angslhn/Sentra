@@ -63,6 +63,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 - Komentar dan dokumentasi di dalam sketch ditulis dalam Bahasa Indonesia, sedangkan
   nama variabel, fungsi, dan konstanta tetap Bahasa Inggris.
+- Lampu kamar (`V11`) pada `dev_rumah` dipindah dari GPIO 38 ke GPIO 47. GPIO 38
+  dan 48 terhubung ke LED RGB onboard tergantung revisi board ESP32-S3-DevKitC-1
+  (v1.1 = 38, v1.0 = 48), sehingga keduanya dihindari. GPIO 39–42 tetap dipakai
+  sebagai GPIO biasa dengan catatan pin JTAG.
 
 ### Diperbaiki
 

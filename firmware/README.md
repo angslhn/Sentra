@@ -77,7 +77,7 @@ perlu dilakukan di server.
 | Kipas                | Dinamo + driver  | 12   | `V8`       |
 | Lampu dapur 1        | LED + 220 Ω      | 13   | `V9`       |
 | Lampu ruang tengah   | LED + 220 Ω      | 14   | `V10`      |
-| Lampu kamar          | LED + 220 Ω      | 38   | `V11`      |
+| Lampu kamar          | LED + 220 Ω      | 47   | `V11`      |
 | Lampu dapur 2        | LED + 220 Ω      | 39   | `V12`      |
 | Lampu garasi         | LED + 220 Ω      | 40   | `V13`      |
 | Lampu depan          | LED + 220 Ω      | 41   | `V14`      |
@@ -86,7 +86,9 @@ perlu dilakukan di server.
 | Servo pakan          | Servo SG90       | 42   | `V15`      |
 | Lampu kandang        | LED + 220 Ω      | 21   | `V19`      |
 
-Disisakan untuk rencana fitur suara: **GPIO 15, 16, 17, 18** dan **47, 48**.
+Disisakan untuk rencana fitur suara: **GPIO 15, 16, 17, 18**. GPIO 38 dan 48
+dihindari karena terhubung ke LED RGB onboard (GPIO 38 pada board v1.1, GPIO 48
+pada v1.0).
 
 ### 2.2 ESP32-DevKit V1 (`dev_jalan`) — Jalan + Umum
 
@@ -113,6 +115,9 @@ Disisakan untuk rencana fitur suara: **GPIO 15, 16, 17, 18** dan **47, 48**.
    Bagian 1, mis. `PUMP_ACTIVE_LEVEL` menjadi `LOW`.
 5. **GPIO 6–11 pada DevKit V1 tidak boleh dipakai** (flash internal). Firmware
    sudah menghindarinya.
+6. **GPIO 38 dan 48 pada ESP32-S3 terhubung ke LED RGB onboard.** Lampu kamar
+   dipindah ke GPIO 47 agar tidak mengganggu LED RGB. **GPIO 39–42 adalah pin
+   JTAG**; aman sebagai GPIO selama JTAG eksternal tidak dipakai.
 
 ---
 

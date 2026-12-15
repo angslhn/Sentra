@@ -153,7 +153,11 @@ dengan Zona Belakang.
 | HW-508 buzzer         | `VCC`→5V, `GND`→GND, `I/O`                     | 10            | `V6`    |
 | LED alarm merah       | anoda via 220 Ω; katoda→GND                    | 11            | `V7`    |
 | Driver kipas          | `SIG`; daya motor dari catu terpisah; GND bersama | 12         | `V8`    |
-| LED lampu putih       | anoda via 220 Ω; katoda→GND                    | 13, 14, 38, 39, 40, 41 | `V9`–`V14` |
+| LED lampu putih       | anoda via 220 Ω; katoda→GND                    | 13, 14, 47, 39, 40, 41 | `V9`–`V14` |
+
+Catatan pin: GPIO 38 dan 48 tidak dipakai karena terhubung ke LED RGB onboard
+(GPIO 38 pada board v1.1, GPIO 48 pada v1.0). GPIO 39–42 dipakai sebagai GPIO
+biasa; jangan pakai JTAG eksternal di pin tersebut saat wiring terpasang.
 
 ### 1.2 Langkah pemasangan
 
@@ -193,7 +197,7 @@ Kerjakan berurutan; board belum disambungkan ke USB.
    | ------------------ | ---- |
    | dapur 1 (`V9`)     | 13   |
    | ruang tengah (`V10`)| 14  |
-   | kamar (`V11`)      | 38   |
+   | kamar (`V11`)      | 47   |
    | dapur 2 (`V12`)    | 39   |
    | garasi (`V13`)     | 40   |
    | depan (`V14`)      | 41   |
@@ -220,7 +224,7 @@ Tambahkan lewat **Pengaturan → Perangkat → Kelola → Tambah channel**:
 | `V8`    | `kipas_ruang`        | Aktuator | Saklar       | —                | Nyala / Mati                | Driver kipas (12) |
 | `V9`    | `lampu_dapur_1`      | Aktuator | Saklar       | —                | Nyala / Mati                | LED (13)     |
 | `V10`   | `lampu_ruang_tengah` | Aktuator | Saklar       | —                | Nyala / Mati                | LED (14)     |
-| `V11`   | `lampu_kamar`        | Aktuator | Saklar       | —                | Nyala / Mati                | LED (38)     |
+| `V11`   | `lampu_kamar`        | Aktuator | Saklar       | -                | Nyala / Mati                | LED (47)     |
 | `V12`   | `lampu_dapur_2`      | Aktuator | Saklar       | —                | Nyala / Mati                | LED (39)     |
 | `V13`   | `lampu_garasi`       | Aktuator | Saklar       | —                | Nyala / Mati                | LED (40)     |
 | `V14`   | `lampu_depan`        | Aktuator | Saklar       | —                | Nyala / Mati                | LED (41)     |

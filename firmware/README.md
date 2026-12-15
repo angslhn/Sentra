@@ -1,20 +1,27 @@
 # Firmware Sentra
 
-Firmware untuk **dua perangkat** Sentra. Satu berkas yang sama dipakai untuk
-keduanya; perbedaan board dipilih lewat `DEVICE_ROLE` di `config.h`.
+Firmware untuk **dua perangkat** Sentra. Setiap board punya sketch sendiri agar
+pin, konstanta, dan alur tiap sektor bisa diubah tanpa saling mengganggu.
 
-| Board            | `device_id` | Sektor           | `DEVICE_ROLE`              |
-| ---------------- | ----------- | ---------------- | -------------------------- |
-| ESP32-S3         | `dev_rumah` | Rumah + Belakang | `BOARD_S3_RUMAH_BELAKANG`  |
-| ESP32-DevKit V1  | `dev_jalan` | Jalan + Umum     | `BOARD_DEVKIT_JALAN_UMUM`  |
+| Board            | Sketch                                       | `device_id` | Sektor           |
+| ---------------- | -------------------------------------------- | ----------- | ---------------- |
+| ESP32-S3         | `esp32-s3/esp32-s3.ino`                      | `dev_rumah` | Rumah + Belakang |
+| ESP32-DevKit V1  | `esp32-devkitv1/esp32-devkitv1.ino`          | `dev_jalan` | Jalan + Umum     |
 
 Isi folder:
 
-| Berkas               | Fungsi                                                     |
-| -------------------- | ---------------------------------------------------------- |
-| `main/main.ino`      | Seluruh firmware: koneksi, sampling, otomasi, perintah     |
-| `main/config.h.example` | Contoh konfigurasi; **disalin** menjadi `config.h`      |
-| `main/config.h`      | Konfigurasi lokal (WiFi, kredensial). Tidak di-commit      |
+| Berkas                                | Fungsi                                                     |
+| ------------------------------------- | ---------------------------------------------------------- |
+| `esp32-s3/esp32-s3.ino`               | Seluruh firmware `dev_rumah`: koneksi, sampling, otomasi, perintah |
+| `esp32-s3/config.h.example`           | Contoh konfigurasi `dev_rumah`; **disalin** menjadi `config.h` |
+| `esp32-devkitv1/esp32-devkitv1.ino`   | Seluruh firmware `dev_jalan`: koneksi, sampling, otomasi, perintah |
+| `esp32-devkitv1/config.h.example`     | Contoh konfigurasi `dev_jalan`; **disalin** menjadi `config.h` |
+| `*/config.h`                          | Konfigurasi lokal (WiFi, kredensial). Tidak di-commit      |
+
+> **Penting:** Arduino IDE dan `arduino-cli` mewajibkan nama berkas `.ino`
+> **sama** dengan nama foldernya. Karena itu berkasnya bernama `esp32-s3.ino`
+> dan `esp32-devkitv1.ino`, bukan `main.ino`. Jangan mengganti nama salah
+> satunya tanpa mengganti nama foldernya juga.
 
 ---
 
@@ -25,7 +32,7 @@ Isi folder:
 2. Nilai jendela diringkas menjadi `v`, `avg`, `min`, `max`, `n`.
 3. Setiap **10 detik** firmware mengirim **satu** `POST /api/telemetry` berisi semua
    channel perangkat itu.
-4. Kejadian kritis (api, getaran) dikirim **segera** tanpa menunggu 10 detik.
+4. Kejadian kritis (api, tepukan, getaran) dikirim **segera** tanpa menunggu 10 detik.
 5. Respons POST berisi `commands`; firmware mengeksekusi lalu mengirim `acks` pada
    paket berikutnya.
 6. Semua otomasi berjalan di perangkat, jadi WiFi/server mati tidak mematikan
@@ -34,6 +41,22 @@ Isi folder:
 Catatan: firmware **tidak** memakai ArduinoJson dan **tidak** memakai library
 `ESP32Servo`. JSON disusun/dibaca manual, servo digerakkan lewat LEDC bawaan core
 (alasan di §7).
+
+### 1.1 Di mana nilai yang bisa diubah?
+
+Setiap sketch dibagi menjadi beberapa bagian bernomor. Yang perlu dilihat saat
+ingin mengubah perilaku:
+
+| Bagian | Isi                                                                 |
+| ------ | ------------------------------------------------------------------- |
+| **1**  | `PENGATURAN` — semua konstanta yang wajar diubah (waktu, servo, level HIGH/LOW, ambang sensor, durasi) |
+| **2**  | `PETA PIN` — nomor GPIO tiap komponen                                |
+| 3–7    | Tipe data, utilitas, pengelola channel, pembaca JSON, koneksi        |
+| 8–9    | Modul sektor (`begin`, `sample`, `automate`, `setActuator`)          |
+| 10–12  | Eksekusi perintah, siklus pengiriman, `setup`/`loop`                 |
+
+Cukup ubah nilai di **Bagian 1**, lalu upload ulang. Tidak ada perubahan yang
+perlu dilakukan di server.
 
 ---
 
@@ -82,11 +105,12 @@ Disisakan untuk rencana fitur suara: **GPIO 15, 16, 17, 18** dan **47, 48**.
    Menarik arus servo dari pin board menyebabkan reset acak.
 2. **HC-SR04 ECHO mengeluarkan 5V.** Pada ESP32-S3 tambahkan pembagi tegangan
    (mis. 1 kΩ + 2 kΩ) sebelum masuk GPIO 6.
-3. **KY-026 dan KY-037 punya dua jenis keluaran.** Firmware membaca keluaran
-   digital (DO). Bila modul memberi LOW saat mendeteksi, biarkan
-   `FLAME_ACTIVE_LOW`/`CLAP_ACTIVE_LOW` bernilai `true`.
-4. **Relai aktif-LOW**: set `OUTPUT_ACTIVE_LOW` menjadi `1` agar logika nyala/mati
-   tidak terbalik.
+3. **KY-026, KY-037, dan SW-420 punya dua jenis keluaran.** Firmware membaca
+   keluaran digital (DO). Bila modul memberi LOW saat mendeteksi, biarkan
+   `FLAME_ACTIVE_LOW`/`CLAP_ACTIVE_LOW` bernilai `true`. Untuk SW-420, atur
+   `VIBRATION_ACTIVE_LOW` sesuai modul (bawaan `false` = aktif HIGH).
+4. **Relai aktif-LOW**: ubah konstanta `*_ACTIVE_LEVEL` yang bersangkutan di
+   Bagian 1, mis. `PUMP_ACTIVE_LEVEL` menjadi `LOW`.
 5. **GPIO 6–11 pada DevKit V1 tidak boleh dipakai** (flash internal). Firmware
    sudah menghindarinya.
 
@@ -140,24 +164,43 @@ pada respons server dan tidak disimpan.
 
 ## 4. Langkah Flash
 
-1. Pastikan **Arduino IDE sudah terpasang** dengan board manager ESP32 core
+### 4.1 ESP32-S3 (`dev_rumah`)
+
+1. Pastikan **Arduino IDE** terpasang dengan board manager ESP32 core
    (firmware diuji dengan core **4.0.0**) dan library **DHT_kxn 3.4.4**.
-2. Salin `firmware/main/config.h.example` menjadi `firmware/main/config.h`.
-3. Isi `config.h`:
-   - `DEVICE_ROLE` sesuai board.
-   - `WIFI_SSID`, `WIFI_PASSWORD`.
-   - `SENTRA_HOST`, `SENTRA_PORT`, `SENTRA_USE_TLS`.
-   - `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY` dari menu Pengaturan.
-4. Buka `firmware/main/main.ino` di Arduino IDE.
-5. Pilih board: **ESP32S3 Dev Module** untuk `dev_rumah`, **ESP32 Dev Module** untuk
-   `dev_jalan`. Pilih port yang benar.
+2. Salin `firmware/esp32-s3/config.h.example` menjadi
+   `firmware/esp32-s3/config.h`.
+3. Isi `config.h`: `WIFI_SSID`, `WIFI_PASSWORD`, `SENTRA_HOST`, `SENTRA_PORT`,
+   `SENTRA_USE_TLS`, `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY`.
+4. Buka `firmware/esp32-s3/esp32-s3.ino` di Arduino IDE.
+5. Pilih board **ESP32S3 Dev Module** dan port yang benar.
 6. Upload, lalu buka Serial Monitor **115200 baud** untuk melihat log.
-7. Pastikan dashboard menerima data dalam ±10 detik setelah perangkat tersambung.
+
+### 4.2 ESP32-DevKit V1 (`dev_jalan`)
+
+1. Salin `firmware/esp32-devkitv1/config.h.example` menjadi
+   `firmware/esp32-devkitv1/config.h`.
+2. Isi `config.h` dengan WiFi, alamat server, dan kredensial `dev_jalan`.
+3. Buka `firmware/esp32-devkitv1/esp32-devkitv1.ino` di Arduino IDE.
+4. Pilih board **ESP32 Dev Module** dan port yang benar.
+5. Upload, lalu buka Serial Monitor **115200 baud**.
+
+### 4.3 Setelah upload
+
+Pastikan dashboard menerima data dalam ±10 detik setelah perangkat tersambung.
+Log yang benar terlihat seperti:
+
+```text
+=== Sentra — ESP32-DevKit V1 (dev_jalan) ===
+[boot] sektor: Jalan + Umum
+[boot] jumlah channel: 5
+[boot] seq mulai dari 40
+```
 
 `config.h` tidak di-commit (lihat `.gitignore`). Bila `config.h` belum ada,
 kompilasi sengaja dihentikan oleh `#error` dengan pesan yang jelas.
 
-Catatan verifikasi: firmware ini **sudah dikompilasi** dengan `arduino-cli`
+Catatan verifikasi: kedua sketch **sudah dikompilasi** dengan `arduino-cli`
 (`esp32:esp32:esp32s3` dan `esp32:esp32:esp32`, ESP32 core 4.0.0) tanpa error.
 Yang belum dilakukan: pengujian pada board fisik, jadi wiring dan kalibrasi sensor
 tetap harus diuji sendiri.
@@ -167,7 +210,10 @@ tetap harus diuji sendiri.
 ## 5. Nilai Ambang Bawaan
 
 Nilai ini dipakai selama keputusan di `ARCHITECTURE.md` §16 belum diambil. Semua
-berada di blok peran pada `main.ino` dan bisa diubah tanpa menyentuh server.
+berada di **Bagian 1 — PENGATURAN** pada sketch masing-masing dan bisa diubah
+tanpa menyentuh server.
+
+### 5.1 `dev_rumah` — ESP32-S3
 
 | Bagian              | Nilai bawaan                                                        |
 | ------------------- | ------------------------------------------------------------------- |
@@ -181,10 +227,19 @@ berada di blok peran pada `main.ino` dan bisa diubah tanpa menyentuh server.
 | Servo pakan         | dorong 90° selama 700 ms, lalu kembali 700 ms                        |
 | Penyiraman          | pompa nyala < 30%, mati ≥ 45%, maksimum 60 detik, jeda 10 menit      |
 | Lampu kandang       | menyala 18.00–06.00                                                  |
-| Lalu lintas         | merah 15 detik, kuning 5 detik, hijau 15 detik                       |
-| Palang pintu        | debounce 1 detik, jeda 10 detik, tutup 10 detik setelah terbuka      |
-| Getaran             | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang |
 | Kalibrasi FC-28     | ADC 3200 = kering, ADC 1200 = basah (sesuaikan dengan tanah asli)    |
+| Servo pintu/garasi  | tertutup 0°, terbuka 90°                                             |
+
+### 5.2 `dev_jalan` — ESP32-DevKit V1
+
+| Bagian         | Nilai bawaan                                                     |
+| -------------- | ---------------------------------------------------------------- |
+| Lalu lintas    | merah 15 detik, kuning 5 detik, hijau 15 detik                    |
+| Palang pintu   | tertutup 0°, terbuka 90°                                         |
+| Tutup otomatis | 10 detik setelah terbuka                                         |
+| Override palang| 60 detik setelah dibuka dari dashboard                           |
+| Tepukan        | debounce 1 detik, jeda minimum 10 detik antar buka               |
+| Getaran        | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang |
 
 ---
 
@@ -200,16 +255,22 @@ berada di blok peran pada `main.ino` dan bisa diubah tanpa menyentuh server.
 3. **`seq` disimpan tiap 30 paket** ditambah lonjakan 40 saat boot. Tujuannya agar
    reboot tidak memakai nomor yang sudah pernah dipakai; data yang hilang saat listrik
    mati maksimal 30 paket.
-4. **Jam.** Otomasi berbasis jadwal baru aktif setelah NTP tersinkron. Sebelum itu
-   lampu dan pompa berada pada kondisi aman (mati).
+4. **Jam.** Otomasi berbasis jadwal (`dev_rumah`) baru aktif setelah NTP tersinkron.
+   Sebelum itu lampu dan pompa berada pada kondisi aman (mati). `dev_jalan` tidak
+   memakai jam sama sekali.
 5. **Satu `DHT22` dibaca tiap 2 detik.** Membaca lebih cepat menghasilkan `NaN`
    dan channel suhu tidak dikirim pada jendela itu.
 6. **Fitur suara/AI belum ada.** GPIO 15–18 disisakan, tetapi belum ada kode suara
    atau perintah suara di firmware.
-7. **Penggunaan flash cukup tinggi.** Hasil kompilasi: `dev_rumah` 1.114.798 byte
-   (85% dari 1,3 MB) dan `dev_jalan` 1.109.771 byte (84%). Penyebab utamanya WiFi +
-   TLS. Bila nanti menambah fitur (misalnya suara), pilih skema partisi
-   **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang aplikasi.
+7. **Penggunaan flash cukup tinggi.** Hasil kompilasi terakhir: `dev_rumah`
+   1.115.654 byte (85% dari 1,3 MB) dan `dev_jalan` 1.107.447 byte (84%). Penyebab
+   utamanya WiFi + TLS. Bila nanti menambah fitur (misalnya suara), pilih skema
+   partisi **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang
+   aplikasi.
+8. **Perintah yang tidak relevan ditolak.** `dev_jalan` hanya menerima `relay.set`,
+   `door.set` (khusus channel `V1`), dan `alarm.reset`. `button.press` dan
+   `schedule.set` tidak didukung karena tidak ada channel event arah `out` atau
+   jadwal di board ini.
 
 ---
 

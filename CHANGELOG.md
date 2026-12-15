@@ -8,10 +8,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Ditambahkan
 
-- Firmware perangkat `firmware/main/main.ino` untuk dua board: ESP32-S3
-  (`dev_rumah`, sektor Rumah + Belakang) dan ESP32-DevKit V1 (`dev_jalan`, sektor
-  Jalan + Umum). Peran dipilih lewat `DEVICE_ROLE` di `config.h`, sehingga satu
-  berkas dipakai untuk kedua perangkat.
+- Firmware perangkat sebagai **dua sketch terpisah**: `firmware/esp32-s3/esp32-s3.ino`
+  untuk `dev_rumah` (sektor Rumah + Belakang) dan
+  `firmware/esp32-devkitv1/esp32-devkitv1.ino` untuk `dev_jalan` (sektor Jalan +
+  Umum).
 - Alur telemetri perangkat: sampling 1 detik (2 detik untuk DHT22 dan FC-28),
   agregasi `v`/`avg`/`min`/`max`/`n`, lalu satu `POST /api/telemetry` tiap 10 detik
   beserta pengiriman segera untuk kejadian kritis (api dan getaran).
@@ -26,7 +26,7 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   paket tidak dipakai ulang setelah reboot.
 - `firmware/README.md`: tabel wiring kedua board, daftar channel yang harus dibuat
   di menu Pengaturan, langkah flash, nilai ambang bawaan, dan batasan yang diketahui.
-- `firmware/main/config.h.example` sebagai contoh konfigurasi lokal.
+- `firmware/*/config.h.example` sebagai contoh konfigurasi lokal tiap board.
 - `ARCHITECTURE.md`: dokumen arsitektur perangkat keras (pembagian sektor, peta pin,
   peta channel, kontrak telemetri dan perintah, logika otomasi, serta keputusan yang
   masih terbuka).
@@ -42,8 +42,23 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 - Penggerak servo memakai LEDC bawaan ESP32 core, bukan library `ESP32Servo`, karena
   versi 3.2.1 library tersebut gagal dikompilasi pada ESP32 core 4.0.0
   (`driver/mcpwm.h` sudah dipindahkan).
-- `.gitignore` mengecualikan `firmware/main/config.h` agar kredensial perangkat tidak
+- `.gitignore` mengecualikan `firmware/**/config.h` agar kredensial perangkat tidak
   ikut ter-commit.
+
+- Firmware dipecah dari satu berkas `firmware/main/main.ino` menjadi satu sketch per
+  board. Arduino IDE dan `arduino-cli` mewajibkan nama berkas `.ino` sama dengan
+  nama foldernya, sehingga berkasnya menjadi `esp32-s3.ino` dan
+  `esp32-devkitv1.ino`. Pemilihan peran lewat `DEVICE_ROLE` dihapus karena board
+  sudah ditentukan oleh folder.
+
+- Seluruh konstanta yang wajar diubah (derajat servo, ambang suhu, level HIGH/LOW
+  keluaran dan sensor, durasi lampu lalu lintas, jeda palang, ambang getaran)
+  dikumpulkan di blok **Bagian 1 — PENGATURAN** pada tiap sketch, terpisah dari peta
+  pin dan logika. Level aktif keluaran kini diatur per aktuator, menggantikan
+  `OUTPUT_ACTIVE_LOW` yang berlaku untuk semua pin sekaligus.
+
+- Komentar dan dokumentasi di dalam sketch ditulis dalam Bahasa Indonesia, sedangkan
+  nama variabel, fungsi, dan konstanta tetap Bahasa Inggris.
 
 ### Diperbaiki
 

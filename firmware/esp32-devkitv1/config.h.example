@@ -1,0 +1,51 @@
+#ifndef SENTRA_CONFIG_H
+#define SENTRA_CONFIG_H
+
+// ============================================================
+// KONFIGURASI PERANGKAT — ESP32-DevKit V1 (dev_jalan)
+// Sektor: Jalan + Umum
+//
+// Salin berkas ini menjadi config.h pada folder yang sama,
+// lalu isi nilainya. config.h tidak di-commit.
+//
+// Board ini tidak memakai jadwal berbasis jam, jadi tidak ada
+// pengaturan zona waktu maupun NTP.
+// ============================================================
+
+// ============================================================
+// 1. JARINGAN WIFI
+// ============================================================
+#define WIFI_SSID "ganti-nama-wifi"
+#define WIFI_PASSWORD "ganti-kata-sandi"
+
+// ============================================================
+// 2. SERVER SENTRA
+//    SENTRA_HOST diisi tanpa "http://" atau "https://".
+//    SENTRA_USE_TLS 1 bila server memakai HTTPS.
+//    SENTRA_TLS_INSECURE 1 melewati verifikasi sertifikat
+//    (hanya untuk demo/uji lokal, jangan untuk produksi).
+// ============================================================
+#define SENTRA_HOST "192.168.1.10"
+#define SENTRA_PORT 3000
+#define SENTRA_USE_TLS 0
+#define SENTRA_TLS_INSECURE 1
+#define SENTRA_PATH "/api/telemetry"
+
+// ============================================================
+// 3. KREDENSIAL PERANGKAT
+//    Salin dari menu Pengaturan > Perangkat. Secret hanya
+//    ditampilkan sekali saat dibuat atau dirotasi; bila hilang,
+//    rotasi secret lalu flash ulang perangkat.
+// ============================================================
+#define DEVICE_ID "dev_jalan"
+#define ID_DASHBOARD "ganti-id-dashboard"
+#define DASHBOARD_SECRET_KEY "ganti-secret"
+
+// ============================================================
+// 4. LINGKUNGAN
+// ============================================================
+
+// 1 untuk log detail pada Serial Monitor.
+#define SENTRA_DEBUG 1
+
+#endif

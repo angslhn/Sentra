@@ -196,7 +196,7 @@ relay) dan dioda flyback. GPIO ESP32 tidak boleh menyalakan motor secara langsun
 ## 6. Peta Pin
 
 Nilai di bawah adalah **[P]** — usulan agar tidak bertabrakan dengan pin khusus.
-Angka pada tabel sudah dipakai sebagai konstanta di `firmware/main/main.ino`, jadi
+Angka pada tabel sudah dipakai sebagai konstanta di sketch masing-masing board, jadi
 perubahan pin harus mengubah firmware juga.
 
 ### 6.1 Batasan GPIO ESP32-S3 (`dev_rumah`)
@@ -464,7 +464,8 @@ Berlaku untuk seluruh sektor:
 3. **Otomasi terjadwal / berbasis ambang**.
 4. **Kondisi diam** — nilai default (lampu mati, pompa mati).
 
-Seluruh aturan di bagian ini sudah diterapkan di firmware (`firmware/main/main.ino`).
+Seluruh aturan di bagian ini sudah diterapkan di firmware
+(`firmware/esp32-s3/esp32-s3.ino` dan `firmware/esp32-devkitv1/esp32-devkitv1.ino`).
 Nilai ambang yang masih **[K]** memakai angka bawaan yang boleh diubah tanpa
 menyentuh server; daftarnya ada di `firmware/README.md` §5.
 
@@ -709,14 +710,22 @@ Sementara keputusan belum diambil, firmware memakai nilai bawaan yang tercatat d
 
 ## 17. Firmware Perangkat
 
-Firmware berada di `firmware/main/` pada repositori dashboard: `main.ino` (satu
-berkas untuk kedua board) dan `config.h` (lokal, tidak di-commit; contohnya
-`config.h.example`).
+Firmware berada di repositori dashboard sebagai **dua sketch terpisah**, satu
+folder per board:
+
+| Board           | Sketch                                   | `device_id` | Sektor           |
+| --------------- | ---------------------------------------- | ----------- | ---------------- |
+| ESP32-S3        | `firmware/esp32-s3/esp32-s3.ino`         | `dev_rumah` | Rumah + Belakang |
+| ESP32-DevKit V1 | `firmware/esp32-devkitv1/esp32-devkitv1.ino` | `dev_jalan` | Jalan + Umum |
+
+Nama berkas `.ino` harus sama dengan nama foldernya karena Arduino IDE dan
+`arduino-cli` menolak sketch yang tidak sesuai. `config.h` bersifat lokal dan
+tidak di-commit; contohnya `config.h.example` di masing-masing folder.
 
 | Aspek              | Penerapan                                                  |
 | ------------------ | ---------------------------------------------------------- |
-| Pemilihan board    | `DEVICE_ROLE` di `config.h`: `BOARD_S3_RUMAH_BELAKANG` atau `BOARD_DEVKIT_JALAN_UMUM` |
-| Modul sektor       | Tiap sektor adalah blok `#if` dengan fungsi `begin/sample/automate` sendiri |
+| Pemilihan board    | Ditentukan oleh folder sketch; tidak ada lagi `DEVICE_ROLE` |
+| Modul sektor       | Tiap sektor adalah blok fungsi `begin/sample/automate` di berkas yang sama |
 | Sampling           | 1 detik untuk sensor cepat, 2 detik untuk DHT22 dan FC-28   |
 | Pengiriman         | Satu POST tiap 10 detik, atau segera saat event kritis      |
 | Perintah           | Dibaca dari respons POST, dieksekusi, di-ack pada paket berikutnya |
@@ -742,7 +751,8 @@ Catatan penting:
 
 - `rancangan.txt` — daftar komponen dan logika awal (berkas lokal, tidak di-commit).
 - `firmware/README.md` — wiring, daftar channel, langkah flash, dan nilai ambang.
-- `firmware/main/main.ino` — implementasi firmware kedua board.
+- `firmware/esp32-s3/esp32-s3.ino` — implementasi firmware `dev_rumah` (Rumah + Belakang).
+- `firmware/esp32-devkitv1/esp32-devkitv1.ino` — implementasi firmware `dev_jalan` (Jalan + Umum).
 - `PRD.md` — kontrak payload, channel, akun, dan aturan bisnis.
 - `STRUCTURE.md` — struktur folder backend.
 - `database/schema.sql` — skema database aktual.

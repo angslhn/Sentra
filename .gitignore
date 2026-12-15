@@ -22,7 +22,7 @@ dist-ssr
 .debug-*
 
 # Konfigurasi lokal firmware (berisi WiFi dan kredensial perangkat)
-firmware/main/config.h
+firmware/**/config.h
 
 # Editor directories and files
 .vscode/*

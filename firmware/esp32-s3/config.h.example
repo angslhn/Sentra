@@ -2,26 +2,21 @@
 #define SENTRA_CONFIG_H
 
 // ============================================================
-// 1. PERAKITAN BOARD
-//    Hanya ada dua perangkat:
-//      BOARD_S3_RUMAH_BELAKANG     → ESP32-S3,        sektor Rumah + Belakang
-//      BOARD_DEVKIT_JALAN_UMUM     → ESP32-DevKit V1, sektor Jalan + Umum
-//    Firmware sama untuk keduanya; cukup ubah DEVICE_ROLE beserta
-//    kredensialnya lalu upload ulang.
+// KONFIGURASI PERANGKAT — ESP32-S3 (dev_rumah)
+// Sektor: Rumah + Belakang
+//
+// Salin berkas ini menjadi config.h pada folder yang sama,
+// lalu isi nilainya. config.h tidak di-commit.
 // ============================================================
-#define BOARD_S3_RUMAH_BELAKANG 1
-#define BOARD_DEVKIT_JALAN_UMUM 2
-
-#define DEVICE_ROLE BOARD_S3_RUMAH_BELAKANG
 
 // ============================================================
-// 2. JARINGAN WIFI
+// 1. JARINGAN WIFI
 // ============================================================
 #define WIFI_SSID "ganti-nama-wifi"
 #define WIFI_PASSWORD "ganti-kata-sandi"
 
 // ============================================================
-// 3. SERVER SENTRA
+// 2. SERVER SENTRA
 //    SENTRA_HOST diisi tanpa "http://" atau "https://".
 //    SENTRA_USE_TLS 1 bila server memakai HTTPS.
 //    SENTRA_TLS_INSECURE 1 melewati verifikasi sertifikat
@@ -34,7 +29,7 @@
 #define SENTRA_PATH "/api/telemetry"
 
 // ============================================================
-// 4. KREDENSIAL PERANGKAT
+// 3. KREDENSIAL PERANGKAT
 //    Salin dari menu Pengaturan > Perangkat. Secret hanya
 //    ditampilkan sekali saat dibuat atau dirotasi; bila hilang,
 //    rotasi secret lalu flash ulang perangkat.
@@ -44,15 +39,11 @@
 #define DASHBOARD_SECRET_KEY "ganti-secret"
 
 // ============================================================
-// 5. LINGKUNGAN
+// 4. LINGKUNGAN
 // ============================================================
 #define TIMEZONE_OFFSET_SECONDS (7 * 3600)  // WIB = UTC+7
 #define NTP_SERVER_1 "pool.ntp.org"
 #define NTP_SERVER_2 "time.google.com"
-
-// 1 bila seluruh keluaran digital memakai modul relay aktif-LOW
-// (menyalakan = LOW). Bawaan 0 untuk LED dan modul aktif-HIGH.
-#define OUTPUT_ACTIVE_LOW 0
 
 // 1 untuk log detail pada Serial Monitor.
 #define SENTRA_DEBUG 1

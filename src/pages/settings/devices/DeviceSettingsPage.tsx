@@ -247,7 +247,7 @@ const DeviceSettingsPage = (): ReactElement => {
         description={
           deleteTarget === null
             ? ''
-            : `Perangkat "${deleteTarget.name}" beserta channel, state, riwayat telemetri, dan command-nya akan dihapus permanen.`
+            : `Perangkat "${deleteTarget.name}" beserta channel, state, riwayat telemetri, dan perintah-nya akan dihapus permanen.`
         }
         busy={busy}
         onCancel={(): void => setDeleteTarget(null)}

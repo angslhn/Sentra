@@ -1128,15 +1128,28 @@ code,
   gap: 8px;
 }
 
-.channel-name {
-  font-size: 1rem;
-  font-weight: 700;
+.channel-title {
+  min-width: 0;
 }
 
-.channel-key {
-  display: block;
+.channel-name {
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.channel-code {
+  color: var(--accent-2);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.channel-separator {
   color: var(--muted);
-  font-size: 0.74rem;
+  font-weight: 500;
 }
 
 .channel-value {
@@ -1161,6 +1174,18 @@ code,
   margin: 0;
   color: var(--muted);
   font-size: 0.78rem;
+}
+
+.channel-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.channel-action .btn-block {
+  width: 100%;
 }
 
 .sparkline {
@@ -1202,19 +1227,21 @@ code,
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  border: 1px solid var(--border-strong);
+  max-width: 100%;
+  padding: 2px 0;
+  border: 0;
   border-radius: 999px;
-  background: #0a1424;
+  background: transparent;
   color: var(--muted);
   font-size: 0.86rem;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background-color 0.16s ease,
-    border-color 0.16s ease,
-    color 0.16s ease;
+  transition: color 0.16s ease;
+}
+
+.switch:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
 }
 
 .switch:disabled {
@@ -1222,12 +1249,27 @@ code,
   cursor: not-allowed;
 }
 
+.switch-track {
+  display: flex;
+  align-items: center;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: #0a1424;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
 .switch-knob {
   flex: none;
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: #334155;
+  background: #64748b;
   transition:
     background-color 0.16s ease,
     transform 0.16s ease,
@@ -1236,13 +1278,17 @@ code,
 
 .switch-on {
   color: #d1fae5;
-  background: rgba(52, 211, 153, 0.1);
-  border-color: rgba(52, 211, 153, 0.45);
+}
+
+.switch-on .switch-track {
+  background: rgba(52, 211, 153, 0.18);
+  border-color: rgba(52, 211, 153, 0.55);
 }
 
 .switch-on .switch-knob {
   background: var(--success);
-  box-shadow: 0 0 12px rgba(52, 211, 153, 0.55);
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.45);
+  transform: translateX(20px);
 }
 
 /* ========================================================================== */
@@ -1407,6 +1453,14 @@ table.data tbody tr:last-child td {
   border-bottom: none;
 }
 
+.command-table {
+  min-width: 640px;
+}
+
+.command-table td {
+  white-space: nowrap;
+}
+
 .cell-sub {
   margin-top: 2px;
   color: var(--muted);
@@ -1523,7 +1577,6 @@ table.data tbody tr:last-child td {
 .chart-svg {
   display: block;
   width: 100%;
-  height: 100%;
   overflow: visible;
   cursor: crosshair;
 }
@@ -1570,11 +1623,17 @@ table.data tbody tr:last-child td {
 
 .chart-x-axis {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px 12px;
   margin-top: 6px;
   color: var(--muted);
   font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.chart-x-axis span:last-child {
+  margin-left: auto;
 }
 
 .chart-tooltip {

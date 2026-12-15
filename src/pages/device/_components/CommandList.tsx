@@ -24,15 +24,15 @@ const summarizeParams = (params: Record<string, unknown>): string => {
     .join(', ')
 }
 
-/** Daftar command terakhir perangkat beserta status pengirimannya. */
+/** Daftar perintah terakhir perangkat beserta status pengirimannya. */
 const CommandList = ({ commands }: { commands: Command[] }): ReactElement => {
   if (commands.length === 0) {
-    return <p className="muted">Belum ada command untuk perangkat ini.</p>
+    return <p className="muted">Belum ada perintah untuk perangkat ini.</p>
   }
 
   return (
     <div className="table-wrap">
-      <table className="data">
+      <table className="data command-table">
         <thead>
           <tr>
             <th>Waktu</th>
@@ -47,7 +47,7 @@ const CommandList = ({ commands }: { commands: Command[] }): ReactElement => {
               <tr key={command.id}>
                 <td className="nowrap">{formatDateTime(command.created_at)}</td>
                 <td>{commandTypeLabel[command.type]}</td>
-                <td className="mono wrap">{summarizeParams(command.params)}</td>
+                <td className="mono">{summarizeParams(command.params)}</td>
                 <td>
                   <Badge tone={statusTone[command.status]}>
                     {commandStatusLabel[command.status]}

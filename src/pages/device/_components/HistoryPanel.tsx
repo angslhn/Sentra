@@ -10,6 +10,7 @@ import Select from '@/components/ui/Select'
 import Spinner from '@/components/ui/Spinner'
 import { toErrorMessage } from '@/helpers/apiError'
 import { formatNumber } from '@/helpers/format'
+import { formatChannelName } from '@/helpers/labels'
 import { DEFAULT_RANGE_ID, findPreset, presetRange } from '@/helpers/range'
 import { summarizeSeries, toSeries } from '@/helpers/telemetry'
 import * as TelemetryService from '@/services/telemetry'
@@ -32,10 +33,17 @@ type HistoryState = {
   points: TelemetryPoint[]
 }
 
+// Jarak mobil hanya dipakai untuk otomasi buka/tutup gerbang, sehingga tidak
+// perlu memenuhi pilihan grafik riwayat.
+const HISTORY_HIDDEN_KEYS = new Set(['jarak_mobil'])
+
 /** Panel grafik riwayat telemetri untuk channel sensor bertipe angka. */
 const HistoryPanel = ({ deviceId, channels, refreshKey }: HistoryPanelProps): ReactElement => {
   const numericChannels = channels.filter(
-    (channel): boolean => channel.kind === 'sensor' && channel.data_type === 'number',
+    (channel): boolean =>
+      channel.kind === 'sensor' &&
+      channel.data_type === 'number' &&
+      !HISTORY_HIDDEN_KEYS.has(channel.key),
   )
 
   const [channel, setChannel] = useState<string>(numericChannels[0]?.channel ?? '')
@@ -136,7 +144,7 @@ const HistoryPanel = ({ deviceId, channels, refreshKey }: HistoryPanelProps): Re
             placeholder="Pilih channel"
             options={numericChannels.map((item) => ({
               value: item.channel,
-              label: `${item.channel} · ${item.key}${item.unit !== null ? ` (${item.unit})` : ''}`,
+              label: `${item.channel} - ${formatChannelName(item.key)}${item.unit !== null ? ` (${item.unit})` : ''}`,
             }))}
           />
         </div>

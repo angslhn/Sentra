@@ -161,8 +161,8 @@ const DevicePage = (): ReactElement => {
             {!device.is_active && <Badge tone="warning">Nonaktif</Badge>}
           </div>
           <p className="page-desc">
-            {device.zone_name ?? 'Tanpa zona'} · terakhir terlihat{' '}
-            {formatRelativeTime(device.last_seen_at)} · paket <span className="mono">#{device.last_seq}</span>
+            {device.zone_name ?? 'Tanpa zona'} - terakhir terlihat{' '}
+            {formatRelativeTime(device.last_seen_at)} - paket <span className="mono">#{device.last_seq}</span>
           </p>
         </div>
         <div className="page-actions">
@@ -238,8 +238,8 @@ const DevicePage = (): ReactElement => {
         </SectionCard>
 
         <SectionCard
-          title="Command terakhir"
-          description={`${pendingCommands} command menunggu konfirmasi perangkat.`}
+          title="Perintah terakhir"
+          description={`${pendingCommands} perintah menunggu konfirmasi perangkat.`}
         >
           <CommandList commands={commands} />
         </SectionCard>

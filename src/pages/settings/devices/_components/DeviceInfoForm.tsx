@@ -79,7 +79,7 @@ const DeviceInfoForm = ({ device, zones, onSaved }: DeviceInfoFormProps): ReactE
           checked={isActive}
           onChange={(event): void => setIsActive(event.target.checked)}
         />
-        <span>Perangkat aktif dan boleh menerima command</span>
+        <span>Perangkat aktif dan boleh menerima perintah</span>
       </label>
 
       {error !== null && <Alert tone="error">{error}</Alert>}

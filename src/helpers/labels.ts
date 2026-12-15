@@ -22,6 +22,81 @@ export const channelKindLabel: Record<ChannelKind, string> = {
   status: 'Status',
 }
 
+const CHANNEL_WORD_ALIASES: Record<string, string> = {
+  api: 'API',
+  led: 'LED',
+  ryg: 'RYG',
+}
+
+// Nama tampilan khusus yang tidak bisa dibentuk dari pecahan key.
+const CHANNEL_NAME_OVERRIDES: Record<string, string> = {
+  lampu_ryg: 'Lampu Lalu Lintas',
+}
+
+// Terjemahan nilai status per key channel; nilai yang tidak terdaftar
+// ditampilkan apa adanya.
+const CHANNEL_VALUE_LABELS: Record<string, Record<string, string>> = {
+  lampu_ryg: {
+    red: 'Merah',
+    yellow: 'Kuning',
+    green: 'Hijau',
+  },
+  status_gempa: {
+    aman: 'Sedang Aman',
+    getar: 'Terjadi Gempa',
+  },
+  status_pakan: {
+    siap: 'Siap',
+    memberi: 'Sedang Memberi Pakan',
+    selesai: 'Pakan Selesai',
+    gagal: 'Gagal',
+  },
+}
+
+/**
+ * Mengubah key internal channel menjadi nama tampilan yang mudah dibaca.
+ * Kata terakhir `ruang` ditulis `Ruangan` agar frasa seperti `suhu_ruang`
+ * dan `kelembapan_ruang` terdengar alami, sedangkan singkatan umum tetap
+ * memakai huruf kapital.
+ *
+ * @param key - key internal berformat snake_case.
+ * @returns nama tampilan dalam Title Case.
+ */
+export const formatChannelName = (key: string): string => {
+  const override = CHANNEL_NAME_OVERRIDES[key.trim().toLowerCase()]
+  if (override !== undefined) return override
+
+  const words = key
+    .split('_')
+    .map((word: string): string => word.trim())
+    .filter((word: string): boolean => word.length > 0)
+
+  if (words.length === 0) return key
+
+  return words
+    .map((word: string, index: number): string => {
+      const lower = word.toLowerCase()
+      const alias = CHANNEL_WORD_ALIASES[lower]
+      if (alias !== undefined) return alias
+      if (lower === 'ruang' && index === words.length - 1) return 'Ruangan'
+      return lower.charAt(0).toUpperCase() + lower.slice(1)
+    })
+    .join(' ')
+}
+
+/**
+ * Menerjemahkan nilai status channel menjadi label tampilan yang lebih jelas.
+ * Nilai yang tidak memiliki pemetaan dikembalikan apa adanya.
+ *
+ * @param key - key internal channel.
+ * @param value - nilai status mentah dari perangkat.
+ * @returns label tampilan untuk nilai tersebut.
+ */
+export const formatChannelValueLabel = (key: string, value: string): string => {
+  const labels = CHANNEL_VALUE_LABELS[key.trim().toLowerCase()]
+  return labels?.[value] ?? value
+}
+
 /** Label tipe data channel. */
 export const channelDataTypeLabel: Record<ChannelDataType, string> = {
   number: 'Angka',

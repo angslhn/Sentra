@@ -29,7 +29,24 @@ export const formatRelativeTime = (iso: string | null): string => {
   })
 }
 
-/** Menampilkan waktu ISO dalam format tanggal-jam lokal perangkat. */
+const BULAN_INDONESIA = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember',
+] as const
+
+const padTwoDigits = (value: number): string => String(value).padStart(2, '0')
+
+/** Menampilkan waktu ISO dalam format `15-Desember-2026 21:41` waktu lokal. */
 export const formatDateTime = (iso: string | null): string => {
   if (iso === null) return '-'
 
@@ -37,13 +54,9 @@ export const formatDateTime = (iso: string | null): string => {
 
   if (Number.isNaN(date.getTime())) return '-'
 
-  return date.toLocaleString('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+  const month = BULAN_INDONESIA[date.getMonth()] ?? ''
+
+  return `${date.getDate()}-${month}-${date.getFullYear()} ${padTwoDigits(date.getHours())}:${padTwoDigits(date.getMinutes())}`
 }
 
 /** Mengambil label yang bisa dibaca dari nilai state JSONB. */

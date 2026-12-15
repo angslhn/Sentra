@@ -116,9 +116,10 @@ const LineChart = ({ series, unit, height = 260 }: LineChartProps): ReactElement
   const unitLabel = unit === null || unit === undefined || unit.length === 0 ? '' : ` ${unit}`
 
   return (
-    <div className="chart" style={{ height }}>
+    <div className="chart">
       <svg
         className="chart-svg"
+        style={{ height }}
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
         preserveAspectRatio="none"
         role="img"

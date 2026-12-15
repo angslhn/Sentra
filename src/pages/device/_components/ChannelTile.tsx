@@ -1,6 +1,11 @@
 import Badge from '@/components/ui/Badge'
 import { displayValue, formatNumber } from '@/helpers/format'
-import { channelDirectionLabel, channelKindLabel } from '@/helpers/labels'
+import {
+  channelDirectionLabel,
+  channelKindLabel,
+  formatChannelName,
+  formatChannelValueLabel,
+} from '@/helpers/labels'
 import { readChannelNumber } from '@/helpers/telemetry'
 
 import Sparkline from './Sparkline'
@@ -35,6 +40,11 @@ const ChannelTile = ({
   const desired = state?.desired_value
   const pending = desired !== undefined && desired !== null && desired !== reported
 
+  const currentText = (raw: unknown): string =>
+    typeof raw === 'string'
+      ? formatChannelValueLabel(channel.key, raw)
+      : displayValue(raw)
+
   const series = history
     .map((point: TelemetryPoint): number | undefined =>
       readChannelNumber(point.channels?.[channel.channel]),
@@ -60,9 +70,12 @@ const ChannelTile = ({
   return (
     <article className="channel-tile">
       <header className="channel-head">
-        <div>
-          <span className="channel-name">{channel.channel}</span>
-          <span className="channel-key mono">{channel.key}</span>
+        <div className="channel-title">
+          <span className="channel-name">
+            <span className="channel-code">{channel.channel}</span>
+            <span className="channel-separator"> - </span>
+            {formatChannelName(channel.key)}
+          </span>
         </div>
         <Badge tone="neutral">{channelKindLabel[channel.kind]}</Badge>
       </header>
@@ -90,7 +103,11 @@ const ChannelTile = ({
       )}
 
       {channel.kind === 'actuator' && (
-        <>
+        <div className="channel-action">
+          {pending && (
+            <p className="channel-sub">Target {displayValue(desired)} · menunggu perangkat</p>
+          )}
+
           <button
             type="button"
             className={`switch ${switchValue ? 'switch-on' : ''}`}
@@ -98,42 +115,42 @@ const ChannelTile = ({
             disabled={disabled || busy}
             aria-pressed={switchValue}
           >
-            <span className="switch-knob" />
+            <span className="switch-track" aria-hidden="true">
+              <span className="switch-knob" />
+            </span>
             <span className="switch-text">
               {switchValue ? (channel.true_label ?? 'Nyala') : (channel.false_label ?? 'Mati')}
             </span>
           </button>
-
-          {pending && (
-            <p className="channel-sub">Target {displayValue(desired)} · menunggu perangkat</p>
-          )}
-        </>
+        </div>
       )}
 
       {channel.kind === 'event' && (
         <>
-          <div className="channel-value channel-value-sm">{displayValue(current)}</div>
-
-          {channel.direction !== null && channel.direction !== 'in' && (
-            <button
-              type="button"
-              className="btn btn-primary btn-block"
-              onClick={(): void => onPress(channel)}
-              disabled={disabled || busy}
-            >
-              {busy ? 'Mengirim…' : (channel.true_label ?? 'Tekan')}
-            </button>
-          )}
+          <div className="channel-value channel-value-sm">{currentText(current)}</div>
 
           {channel.direction !== null && (
             <p className="channel-sub">{channelDirectionLabel[channel.direction]}</p>
+          )}
+
+          {channel.direction !== null && channel.direction !== 'in' && (
+            <div className="channel-action">
+              <button
+                type="button"
+                className="btn btn-primary btn-block"
+                onClick={(): void => onPress(channel)}
+                disabled={disabled || busy}
+              >
+                {busy ? 'Mengirim…' : (channel.true_label ?? 'Tekan')}
+              </button>
+            </div>
           )}
         </>
       )}
 
       {channel.kind === 'status' && (
         <>
-          <div className="channel-value channel-value-sm">{displayValue(current)}</div>
+          <div className="channel-value channel-value-sm">{currentText(current)}</div>
           <p className="channel-sub">Status terakhir</p>
         </>
       )}

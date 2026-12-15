@@ -81,8 +81,33 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   "Keluar" sejajar di atas, lalu "Dashboard" dan "Pengaturan" sebagai tab
   selebar penuh di bawahnya, sehingga tombol keluar tidak lagi terlipat
   sendirian ke baris baru pada layar 390 px.
+- Judul channel pada kartu kontrol dan pilihan channel di panel riwayat kini
+  menampilkan nama yang mudah dibaca, misalnya `V0 - Suhu Ruangan`,
+  `V1 - Kelembapan Ruangan`, dan `V0 - Lampu Lalu Lintas`, menggantikan key
+  internal snake_case. Pemetaan berasal dari key channel sehingga tetap
+  berlaku untuk channel buatan pengguna.
+- Nilai status channel diterjemahkan menjadi label yang lebih jelas:
+  `lampu_ryg` menampilkan `Merah`, `Kuning`, dan `Hijau`; `status_gempa`
+  menampilkan `Sedang Aman` dan `Terjadi Gempa`; `status_pakan` menampilkan
+  `Siap`, `Sedang Memberi Pakan`, `Pakan Selesai`, dan `Gagal`.
+- Saklar aktuator di kartu channel kini berupa toggle geser kiri/kanan yang
+  ringkas dengan label status di sampingnya, bukan tombol selebar kartu.
+  Tombol aksi pada kartu channel selalu menempel di bagian bawah kartu sehingga
+  sejajar antar-kartu dalam satu baris.
+- Judul panel "Command terakhir" diganti menjadi "Perintah terakhir" beserta
+  teks terkait di dashboard, dan format tanggal-jam kini `15-Desember-2026 21:41`.
+- Tabel "Perintah terakhir" dibuat lebih lebar dengan lebar minimum tetap dan
+  sel satu baris, sehingga kolom tidak terhimpit dan dapat digeser horizontal di
+  dalam panel.
+- Pemisah informasi perangkat pada kepala halaman kontrol diganti dari `·`
+  menjadi `-`, mis. `Rumah - terakhir terlihat ... - paket #...`.
+- Channel `jarak_mobil` (Jarak Mobil) tidak ditampilkan lagi di pilihan channel
+  **Riwayat telemetri** karena nilainya hanya dipakai untuk otomasi gerbang.
 
 ### Diperbaiki
 
 - Format payload channel `kind: event` pada dokumen arsitektur memakai bentuk
   `{"event":"<teks>"}` sesuai validasi server, bukan `{"v": ...}`.
+- Label waktu di bawah grafik riwayat telemetri tidak lagi menumpuk dengan kartu
+  ringkasan Terakhir dan Rata-rata; tinggi wadah grafik kini mengikuti tinggi SVG
+  ditambah sumbu waktu, dan label sumbu dapat membungkus baris dengan rapi.

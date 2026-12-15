@@ -9,6 +9,9 @@ Dokumen produk dan kontrak API ada di repositori backend
 `schema.sql`, `STRUCTURE.md`). Repositori ini adalah dashboard-nya:
 [`angslhn/Sentra`](https://github.com/angslhn/Sentra).
 
+Panduan wiring sensor (termasuk pola catu daya "akar") dan pendaftaran channel `Vn`
+di dashboard ada di [`GUIDE.md`](GUIDE.md).
+
 ## Teknologi
 
 - React 19 + TypeScript

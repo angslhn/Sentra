@@ -15,6 +15,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 - Alur telemetri perangkat: sampling 1 detik (2 detik untuk DHT22 dan FC-28),
   agregasi `v`/`avg`/`min`/`max`/`n`, lalu satu `POST /api/telemetry` tiap 10 detik
   beserta pengiriman segera untuk kejadian kritis (api dan getaran).
+- Tombol **Reset alarm** di halaman kontrol perangkat yang mengirim command
+  `alarm.reset` setelah konfirmasi. Kedua firmware menerima perintah ini lewat
+  respons telemetri berikutnya, dan desired state seluruh aktuator dibersihkan di
+  API agar saklar tidak menampilkan status menunggu yang basi.
 - Penanganan perintah dari respons telemetri (`relay.set`, `door.set`,
   `button.press`, `alarm.reset`, `schedule.set`) lengkap dengan antrean `acks`.
 - Otomasi lokal: alarm api dengan interlock lampu, kipas berbasis suhu dengan

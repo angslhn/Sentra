@@ -5,6 +5,7 @@ import { BackIcon, RefreshIcon } from '@/components/element/Icons'
 import Alert from '@/components/ui/Alert'
 import Badge from '@/components/ui/Badge'
 import Button from '@/components/ui/Button'
+import ConfirmDialog from '@/components/shared/ConfirmDialog'
 import EmptyState from '@/components/ui/EmptyState'
 import SectionCard from '@/components/ui/SectionCard'
 import Spinner from '@/components/ui/Spinner'
@@ -43,6 +44,9 @@ const DevicePage = (): ReactElement => {
 
   const [busyChannel, setBusyChannel] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [resetOpen, setResetOpen] = useState(false)
+  const [resetting, setResetting] = useState(false)
 
   const load = async (): Promise<DevicePageData> => {
     const [device, channels, states, telemetry, commands] = await Promise.all([
@@ -91,6 +95,23 @@ const DevicePage = (): ReactElement => {
       setActionError(toErrorMessage(err, 'Gagal mengirim perintah.'))
     } finally {
       setBusyChannel(null)
+    }
+  }
+
+  const handleResetAlarm = async (): Promise<void> => {
+    setResetting(true)
+    setActionError(null)
+    setNotice(null)
+
+    try {
+      await DeviceService.createCommand(deviceId, { type: 'alarm.reset', params: {} })
+      setNotice('Perintah reset alarm dikirim.')
+      reload()
+    } catch (err: unknown) {
+      setActionError(toErrorMessage(err, 'Gagal mengirim perintah reset alarm.'))
+    } finally {
+      setResetOpen(false)
+      setResetting(false)
     }
   }
 
@@ -145,6 +166,16 @@ const DevicePage = (): ReactElement => {
           </p>
         </div>
         <div className="page-actions">
+          <Button
+            variant="danger"
+            onClick={(): void => {
+              setNotice(null)
+              setResetOpen(true)
+            }}
+            disabled={controlsDisabled || resetting}
+          >
+            Reset alarm
+          </Button>
           <Button variant="subtle" onClick={reload} disabled={loading}>
             <RefreshIcon />
             Segarkan
@@ -164,6 +195,7 @@ const DevicePage = (): ReactElement => {
 
       {error !== null && <Alert tone="error">{error}</Alert>}
       {actionError !== null && <Alert tone="error">{actionError}</Alert>}
+      {notice !== null && <Alert tone="success">{notice}</Alert>}
 
       <div className="detail-grid">
         <SectionCard
@@ -217,6 +249,16 @@ const DevicePage = (): ReactElement => {
         deviceId={device.device_id}
         channels={channels}
         refreshKey={device.last_seq}
+      />
+
+      <ConfirmDialog
+        open={resetOpen}
+        title="Reset alarm perangkat?"
+        description="Perangkat akan mematikan alarm dan mengembalikan aktuator ke kondisi aman: alarm api/suhu, mode manual pompa/pakan, dan status pakan pada ESP32-S3; palang serta status getaran pada ESP32-DevKit V1."
+        confirmLabel="Reset alarm"
+        busy={resetting}
+        onCancel={(): void => setResetOpen(false)}
+        onConfirm={(): void => void handleResetAlarm()}
       />
     </div>
   )

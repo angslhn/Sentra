@@ -21,6 +21,9 @@ dist-ssr
 .e2e-*
 .debug-*
 
+# Konfigurasi lokal firmware (berisi WiFi dan kredensial perangkat)
+firmware/main/config.h
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

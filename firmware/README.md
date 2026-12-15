@@ -1,0 +1,228 @@
+# Firmware Sentra
+
+Firmware untuk **dua perangkat** Sentra. Satu berkas yang sama dipakai untuk
+keduanya; perbedaan board dipilih lewat `DEVICE_ROLE` di `config.h`.
+
+| Board            | `device_id` | Sektor           | `DEVICE_ROLE`              |
+| ---------------- | ----------- | ---------------- | -------------------------- |
+| ESP32-S3         | `dev_rumah` | Rumah + Belakang | `BOARD_S3_RUMAH_BELAKANG`  |
+| ESP32-DevKit V1  | `dev_jalan` | Jalan + Umum     | `BOARD_DEVKIT_JALAN_UMUM`  |
+
+Isi folder:
+
+| Berkas               | Fungsi                                                     |
+| -------------------- | ---------------------------------------------------------- |
+| `main/main.ino`      | Seluruh firmware: koneksi, sampling, otomasi, perintah     |
+| `main/config.h.example` | Contoh konfigurasi; **disalin** menjadi `config.h`      |
+| `main/config.h`      | Konfigurasi lokal (WiFi, kredensial). Tidak di-commit      |
+
+---
+
+## 1. Cara Kerja Singkat
+
+1. Sensor dibaca tiap **1 detik**; DHT22 dan FC-28 dibaca tiap **2 detik** karena
+   butuh waktu konversi.
+2. Nilai jendela diringkas menjadi `v`, `avg`, `min`, `max`, `n`.
+3. Setiap **10 detik** firmware mengirim **satu** `POST /api/telemetry` berisi semua
+   channel perangkat itu.
+4. Kejadian kritis (api, getaran) dikirim **segera** tanpa menunggu 10 detik.
+5. Respons POST berisi `commands`; firmware mengeksekusi lalu mengirim `acks` pada
+   paket berikutnya.
+6. Semua otomasi berjalan di perangkat, jadi WiFi/server mati tidak mematikan
+   otomasi.
+
+Catatan: firmware **tidak** memakai ArduinoJson dan **tidak** memakai library
+`ESP32Servo`. JSON disusun/dibaca manual, servo digerakkan lewat LEDC bawaan core
+(alasan di §7).
+
+---
+
+## 2. Wiring
+
+### 2.1 ESP32-S3 (`dev_rumah`) — Rumah + Belakang
+
+| Fungsi               | Komponen         | GPIO | Channel    |
+| -------------------- | ---------------- | ---- | ---------- |
+| Data suhu/kelembapan | DHT22 DATA       | 4    | `V0`, `V1` |
+| Trig jarak           | HC-SR04 TRIG     | 5    | `V4`       |
+| Echo jarak           | HC-SR04 ECHO     | 6    | `V4`       |
+| Deteksi api          | KY-026 DO        | 7    | `V5`       |
+| Pintu depan          | Servo SG90       | 8    | `V2`       |
+| Gerbang garasi       | Servo SG90       | 9    | `V3`       |
+| Buzzer alarm         | HW-508           | 10   | `V6`       |
+| LED alarm merah      | LED + 220 Ω      | 11   | `V7`       |
+| Kipas                | Dinamo + driver  | 12   | `V8`       |
+| Lampu dapur 1        | LED + 220 Ω      | 13   | `V9`       |
+| Lampu ruang tengah   | LED + 220 Ω      | 14   | `V10`      |
+| Lampu kamar          | LED + 220 Ω      | 38   | `V11`      |
+| Lampu dapur 2        | LED + 220 Ω      | 39   | `V12`      |
+| Lampu garasi         | LED + 220 Ω      | 40   | `V13`      |
+| Lampu depan          | LED + 220 Ω      | 41   | `V14`      |
+| Kelembapan tanah     | FC-28 AO         | 1    | `V17`      |
+| Pompa air            | Relai + pompa 5V | 2    | `V18`      |
+| Servo pakan          | Servo SG90       | 42   | `V15`      |
+| Lampu kandang        | LED + 220 Ω      | 21   | `V19`      |
+
+Disisakan untuk rencana fitur suara: **GPIO 15, 16, 17, 18** dan **47, 48**.
+
+### 2.2 ESP32-DevKit V1 (`dev_jalan`) — Jalan + Umum
+
+| Fungsi             | Komponen   | GPIO | Channel    |
+| ------------------ | ---------- | ---- | ---------- |
+| Servo palang       | Servo SG90 | 13   | `V1`       |
+| Sensor tepuk       | KY-037 DO  | 34   | `V2`       |
+| LED merah          | LED + 220 Ω| 25   | `V0`       |
+| LED kuning         | LED + 220 Ω| 26   | `V0`       |
+| LED hijau          | LED + 220 Ω| 27   | `V0`       |
+| Getaran gempa      | SW-420 DO  | 35   | `V3`, `V4` |
+
+### 2.3 Hal yang mudah salah
+
+1. **Servo dan pompa memakai catu 5V terpisah**, GND disatukan dengan ESP32.
+   Menarik arus servo dari pin board menyebabkan reset acak.
+2. **HC-SR04 ECHO mengeluarkan 5V.** Pada ESP32-S3 tambahkan pembagi tegangan
+   (mis. 1 kΩ + 2 kΩ) sebelum masuk GPIO 6.
+3. **KY-026 dan KY-037 punya dua jenis keluaran.** Firmware membaca keluaran
+   digital (DO). Bila modul memberi LOW saat mendeteksi, biarkan
+   `FLAME_ACTIVE_LOW`/`CLAP_ACTIVE_LOW` bernilai `true`.
+4. **Relai aktif-LOW**: set `OUTPUT_ACTIVE_LOW` menjadi `1` agar logika nyala/mati
+   tidak terbalik.
+5. **GPIO 6–11 pada DevKit V1 tidak boleh dipakai** (flash internal). Firmware
+   sudah menghindarinya.
+
+---
+
+## 3. Channel yang harus dibuat di Pengaturan
+
+Semua channel **ditambahkan manual** di menu Pengaturan sebelum perangkat mengirim
+data. Nama channel harus persis `V0`, `V1`, dan seterusnya.
+
+### 3.1 `dev_rumah`
+
+| Channel | `key`                | `kind`   | `data_type` | `widget`   | Enum / catatan              |
+| ------- | -------------------- | -------- | ----------- | ---------- | --------------------------- |
+| `V0`    | `suhu_ruang`         | sensor   | number      | line_chart | °C                          |
+| `V1`    | `kelembapan_ruang`   | sensor   | number      | line_chart | %                           |
+| `V2`    | `pintu_depan`        | actuator | boolean     | switch     | —                           |
+| `V3`    | `gerbang_garasi`     | actuator | boolean     | switch     | —                           |
+| `V4`    | `jarak_mobil`        | sensor   | number      | line_chart | cm                          |
+| `V5`    | `status_api`         | status   | string      | status     | `aman`, `bahaya`            |
+| `V6`    | `buzzer_alarm`       | actuator | boolean     | switch     | —                           |
+| `V7`    | `led_alarm`          | actuator | boolean     | switch     | —                           |
+| `V8`    | `kipas_ruang`        | actuator | boolean     | switch     | —                           |
+| `V9`    | `lampu_dapur_1`      | actuator | boolean     | switch     | —                           |
+| `V10`   | `lampu_ruang_tengah` | actuator | boolean     | switch     | —                           |
+| `V11`   | `lampu_kamar`        | actuator | boolean     | switch     | —                           |
+| `V12`   | `lampu_dapur_2`      | actuator | boolean     | switch     | —                           |
+| `V13`   | `lampu_garasi`       | actuator | boolean     | switch     | —                           |
+| `V14`   | `lampu_depan`        | actuator | boolean     | switch     | —                           |
+| `V15`   | `beri_pakan`         | event    | boolean     | button     | arah `out`                  |
+| `V16`   | `status_pakan`       | status   | string      | status     | `siap`, `memberi`, `selesai`|
+| `V17`   | `kelembapan_tanah`   | sensor   | number      | gauge      | %                           |
+| `V18`   | `pompa_air`          | actuator | boolean     | switch     | —                           |
+| `V19`   | `lampu_kandang`      | actuator | boolean     | switch     | —                           |
+
+### 3.2 `dev_jalan`
+
+| Channel | `key`           | `kind`   | `data_type` | `widget` | Enum / catatan      |
+| ------- | --------------- | -------- | ----------- | -------- | ------------------- |
+| `V0`    | `lampu_ryg`     | status   | string      | status   | `red`, `yellow`, `green` |
+| `V1`    | `palang_pintu`  | actuator | boolean     | switch   | —                   |
+| `V2`    | `tepuk_tangan`  | event    | boolean     | button   | arah `in`           |
+| `V3`    | `getaran_gempa` | event    | boolean     | button   | arah `in`           |
+| `V4`    | `status_gempa`  | status   | string      | status   | `aman`, `getar`     |
+
+Nilai `status` harus **persis sama** dengan `enum_values` (peka huruf besar/kecil).
+Channel yang dikirim tetapi belum terdaftar akan muncul sebagai `invalid_channels`
+pada respons server dan tidak disimpan.
+
+---
+
+## 4. Langkah Flash
+
+1. Pastikan **Arduino IDE sudah terpasang** dengan board manager ESP32 core
+   (firmware diuji dengan core **4.0.0**) dan library **DHT_kxn 3.4.4**.
+2. Salin `firmware/main/config.h.example` menjadi `firmware/main/config.h`.
+3. Isi `config.h`:
+   - `DEVICE_ROLE` sesuai board.
+   - `WIFI_SSID`, `WIFI_PASSWORD`.
+   - `SENTRA_HOST`, `SENTRA_PORT`, `SENTRA_USE_TLS`.
+   - `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY` dari menu Pengaturan.
+4. Buka `firmware/main/main.ino` di Arduino IDE.
+5. Pilih board: **ESP32S3 Dev Module** untuk `dev_rumah`, **ESP32 Dev Module** untuk
+   `dev_jalan`. Pilih port yang benar.
+6. Upload, lalu buka Serial Monitor **115200 baud** untuk melihat log.
+7. Pastikan dashboard menerima data dalam ±10 detik setelah perangkat tersambung.
+
+`config.h` tidak di-commit (lihat `.gitignore`). Bila `config.h` belum ada,
+kompilasi sengaja dihentikan oleh `#error` dengan pesan yang jelas.
+
+Catatan verifikasi: firmware ini **sudah dikompilasi** dengan `arduino-cli`
+(`esp32:esp32:esp32s3` dan `esp32:esp32:esp32`, ESP32 core 4.0.0) tanpa error.
+Yang belum dilakukan: pengujian pada board fisik, jadi wiring dan kalibrasi sensor
+tetap harus diuji sendiri.
+
+---
+
+## 5. Nilai Ambang Bawaan
+
+Nilai ini dipakai selama keputusan di `ARCHITECTURE.md` §16 belum diambil. Semua
+berada di blok peran pada `main.ino` dan bisa diubah tanpa menyentuh server.
+
+| Bagian              | Nilai bawaan                                                        |
+| ------------------- | ------------------------------------------------------------------- |
+| Kipas               | nyala pada ≥ 32 °C, mati pada < 31 °C (histeresis)                   |
+| Laporan suhu tinggi | ≥ 40 °C (hanya log serial)                                          |
+| Alarm suhu          | ≥ 50 °C bunyikan buzzer + LED; padam ≤ 48 °C                         |
+| Lampu putih         | padam 06.00–17.00, menyala di luar jendela itu                       |
+| Garasi              | buka bila jarak < 100 cm, tutup 10 detik setelah terbuka, tahan bila < 20 cm |
+| Override manual     | 1 jam, lalu otomasi mengambil alih (garasi 60 detik)                 |
+| Pakan               | 08.00, 13.00, 18.00; dilewati bila sudah diberi dalam 60 menit       |
+| Servo pakan         | dorong 90° selama 700 ms, lalu kembali 700 ms                        |
+| Penyiraman          | pompa nyala < 30%, mati ≥ 45%, maksimum 60 detik, jeda 10 menit      |
+| Lampu kandang       | menyala 18.00–06.00                                                  |
+| Lalu lintas         | merah 15 detik, kuning 5 detik, hijau 15 detik                       |
+| Palang pintu        | debounce 1 detik, jeda 10 detik, tutup 10 detik setelah terbuka      |
+| Getaran             | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang |
+| Kalibrasi FC-28     | ADC 3200 = kering, ADC 1200 = basah (sesuaikan dengan tanah asli)    |
+
+---
+
+## 6. Batasan yang Perlu Diketahui
+
+1. **Tidak ada buffer antrean.** Bila POST gagal, akumulator jendela tidak
+   dikosongkan dan `seq` dikembalikan, sehingga data tetap terkirim utuh pada
+   percobaan berikutnya. Namun rentang waktunya bisa melebihi 10 detik dan
+   `window_ms` menyesuaikan.
+2. **Ack bisa hilang.** Server menandai perintah `sent` saat diklaim. Bila respons
+   HTTP hilang di jaringan, perintah itu tidak dikirim ulang sehingga tidak pernah
+   dieksekusi. Perintah akan kedaluwarsa sendiri sesuai TTL.
+3. **`seq` disimpan tiap 30 paket** ditambah lonjakan 40 saat boot. Tujuannya agar
+   reboot tidak memakai nomor yang sudah pernah dipakai; data yang hilang saat listrik
+   mati maksimal 30 paket.
+4. **Jam.** Otomasi berbasis jadwal baru aktif setelah NTP tersinkron. Sebelum itu
+   lampu dan pompa berada pada kondisi aman (mati).
+5. **Satu `DHT22` dibaca tiap 2 detik.** Membaca lebih cepat menghasilkan `NaN`
+   dan channel suhu tidak dikirim pada jendela itu.
+6. **Fitur suara/AI belum ada.** GPIO 15–18 disisakan, tetapi belum ada kode suara
+   atau perintah suara di firmware.
+7. **Penggunaan flash cukup tinggi.** Hasil kompilasi: `dev_rumah` 1.114.798 byte
+   (85% dari 1,3 MB) dan `dev_jalan` 1.109.771 byte (84%). Penyebab utamanya WiFi +
+   TLS. Bila nanti menambah fitur (misalnya suara), pilih skema partisi
+   **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang aplikasi.
+
+---
+
+## 7. Mengapa Servo Tidak Memakai Library `ESP32Servo`
+
+Library `ESP32Servo` 3.2.1 yang terpasang masih menyertakan `driver/mcpwm.h` untuk
+target ESP32-S3. Header itu sudah dipindahkan pada ESP-IDF 5.x yang dipakai ESP32
+core 4.0.0, sehingga kompilasi gagal dengan:
+
+```text
+ESP32PWM.h:52:10: fatal error: driver/mcpwm.h: No such file or directory
+```
+
+Firmware karena itu memakai penggerak servo kecil di atas LEDC 50 Hz 14 bit
+(`ledcAttach` + `ledcWrite`) dengan pulsa 500–2400 mikrodetik. Tidak ada library
+tambahan yang perlu dipasang, dan cara ini berjalan di kedua board.

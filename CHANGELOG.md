@@ -77,6 +77,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 - Label dan placeholder input halaman masuk dan daftar diperhalus: "Username"
   menjadi "Nama Pengguna" dengan contoh `Mis. admin123`, sedangkan placeholder
   kata sandi kini menjelaskan tindakan yang diminta.
+- Kepala navigasi mobile ditata ulang menjadi dua baris: merek dan tombol
+  "Keluar" sejajar di atas, lalu "Dashboard" dan "Pengaturan" sebagai tab
+  selebar penuh di bawahnya, sehingga tombol keluar tidak lagi terlipat
+  sendirian ke baris baru pada layar 390 px.
 
 ### Diperbaiki
 

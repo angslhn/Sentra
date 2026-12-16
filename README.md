@@ -34,9 +34,9 @@ Dev server berjalan di `http://localhost:5173` dan mem-proxy `/api` ke
 
 Salin `.env.example` menjadi `.env.local` lalu sesuaikan bila perlu.
 
-| Variabel       | Wajib | Keterangan                                                                    |
-| -------------- | ----- | ----------------------------------------------------------------------------- |
-| `VITE_API_URL` | Tidak | URL absolut API. Kosongkan saat development agar memakai proxy Vite (`/api`). |
+| Variabel       | Wajib | Keterangan                                                                                                                          |
+| -------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `VITE_API_URL` | Tidak | URL absolut API, sertakan akhiran `/api` (mis. `https://api.contoh.id/api`). Kosongkan saat development agar memakai proxy Vite (`/api`). Bila hanya berisi origin, `/api` ditambahkan otomatis. |
 
 ## Perintah
 

@@ -1518,9 +1518,16 @@ void setup() {
   WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-#if SENTRA_USE_TLS && SENTRA_TLS_INSECURE
+#if SENTRA_USE_TLS
+  #if SENTRA_TLS_INSECURE
   netTls.setInsecure();
   LOGF("[tls] verifikasi sertifikat dimatikan (hanya untuk uji)\n");
+  #elif defined(SENTRA_ROOT_CA)
+  netTls.setCACert(SENTRA_ROOT_CA);
+  LOGF("[tls] verifikasi sertifikat aktif\n");
+  #else
+  #error "SENTRA_TLS_INSECURE 0 membutuhkan SENTRA_ROOT_CA di config.h"
+  #endif
 #endif
 
   rumahBegin();
@@ -1541,7 +1548,12 @@ void loop() {
   belakangAutomate();
 
   if (lastAttemptAt == 0 || millis() - lastAttemptAt >= SEND_INTERVAL_MS) {
+#if SENTRA_USE_TLS && !SENTRA_TLS_INSECURE
+    // Verifikasi sertifikat butuh jam yang sudah tersinkron via NTP.
+    if (timeSynced()) flushTelemetry();
+#else
     flushTelemetry();
+#endif
   }
 
   delay(5);

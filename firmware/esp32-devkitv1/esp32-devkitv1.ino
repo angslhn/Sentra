@@ -43,6 +43,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <time.h>
 
 // ============================================================
 // BAGIAN 1 — PENGATURAN
@@ -500,6 +501,31 @@ void ensureWifi() {
   WiFi.disconnect();
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 }
+
+#if SENTRA_USE_TLS
+// Server NTP bawaan bila config.h belum mendefinisikannya.
+#ifndef NTP_SERVER_1
+#define NTP_SERVER_1 "pool.ntp.org"
+#endif
+#ifndef NTP_SERVER_2
+#define NTP_SERVER_2 "time.google.com"
+#endif
+
+/** True bila waktu sudah tersinkron dan layak dipakai verifikasi TLS. */
+bool timeSynced() {
+  return time(nullptr) > 1700000000;
+}
+
+/** Meminta sinkronisasi waktu NTP selama belum tersinkron. */
+void ensureTime() {
+  if (timeSynced()) return;
+  static uint32_t lastTryAt = 0;
+  if (lastTryAt != 0 && millis() - lastTryAt < 5000) return;
+  lastTryAt = millis();
+  LOGF("[waktu] meminta sinkronisasi NTP\n");
+  configTime(0, 0, NTP_SERVER_1, NTP_SERVER_2);
+}
+#endif
 
 /** Menyusun URL endpoint telemetri. */
 String telemetryUrl() {
@@ -979,9 +1005,16 @@ void setup() {
   WiFi.setSleep(false);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
 
-#if SENTRA_USE_TLS && SENTRA_TLS_INSECURE
+#if SENTRA_USE_TLS
+  #if SENTRA_TLS_INSECURE
   netTls.setInsecure();
   LOGF("[tls] verifikasi sertifikat dimatikan (hanya untuk uji)\n");
+  #elif defined(SENTRA_ROOT_CA)
+  netTls.setCACert(SENTRA_ROOT_CA);
+  LOGF("[tls] verifikasi sertifikat aktif\n");
+  #else
+  #error "SENTRA_TLS_INSECURE 0 membutuhkan SENTRA_ROOT_CA di config.h"
+  #endif
 #endif
 
   jalanBegin();
@@ -993,6 +1026,9 @@ void setup() {
 
 void loop() {
   ensureWifi();
+#if SENTRA_USE_TLS
+  ensureTime();
+#endif
 
   jalanSample();
   umumSample();
@@ -1001,7 +1037,12 @@ void loop() {
   umumAutomate();
 
   if (lastAttemptAt == 0 || millis() - lastAttemptAt >= SEND_INTERVAL_MS) {
+#if SENTRA_USE_TLS && !SENTRA_TLS_INSECURE
+    // Verifikasi sertifikat butuh jam yang sudah tersinkron via NTP.
+    if (timeSynced()) flushTelemetry();
+#else
     flushTelemetry();
+#endif
   }
 
   delay(5);

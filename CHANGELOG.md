@@ -41,6 +41,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Dokumentasi perangkat keras lampu lalu lintas dikoreksi: perangkatnya adalah
+  **satu modul 5 V 8 mm** berisi tiga LED (merah, kuning, hijau), bukan tiga LED
+  terpisah. Resistor 220 Ω per LED tidak lagi dicantumkan karena modul sudah
+  memuat resistor internal, dan tabel §16 `ARCHITECTURE.md` yang rusak diperbaiki.
 - Pembagian perangkat menjadi **dua** board agar sesuai dengan perangkat yang
   tersedia: ESP32-S3 memegang Rumah + Belakang, ESP32-DevKit V1 memegang Jalan +
   Umum. Sebelumnya dokumen merencanakan empat perangkat.

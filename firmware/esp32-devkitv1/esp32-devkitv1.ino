@@ -76,6 +76,8 @@ const uint8_t BARRIER_OPEN_DEG = 90;  // palang membuka jalan
 // ------------------------------------------------------------
 // 1.3 LAMPU LALU LINTAS
 // ------------------------------------------------------------
+// Satu modul 5 V 8 mm berisi tiga LED (merah/kuning/hijau), bukan tiga LED
+// terpisah. Modul common-cathode aktif-HIGH; ubah ke LOW bila modul common-anode.
 const uint32_t RYG_RED_MS = 15000;    // lama fase merah
 const uint32_t RYG_YELLOW_MS = 5000;  // lama fase kuning
 const uint32_t RYG_GREEN_MS = 15000;  // lama fase hijau

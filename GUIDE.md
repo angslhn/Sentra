@@ -311,9 +311,9 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
 | ------------------- | --------------------------------------------- | ---------- | ------- |
 | Servo palang        | `SIG`; `VCC`→5V eksternal; `GND`→GND          | 13         | `V1`    |
 | KY-037              | `VCC`→3V3, `GND`→GND, `DO`; `AO` kosong       | 34         | `V2`    |
-| LED merah (RYG)     | anoda via 220 Ω; katoda→GND                   | 25         | `V0`    |
-| LED kuning (RYG)    | anoda via 220 Ω; katoda→GND                   | 26         | `V0`    |
-| LED hijau (RYG)     | anoda via 220 Ω; katoda→GND                   | 27         | `V0`    |
+| Modul RYG — merah   | masukan `R`; `VCC`→5V; `GND` bersama          | 25         | `V0`    |
+| Modul RYG — kuning  | masukan `Y`; `VCC`→5V; `GND` bersama          | 26         | `V0`    |
+| Modul RYG — hijau   | masukan `G`; `VCC`→5V; `GND` bersama          | 27         | `V0`    |
 
 ### 3.2 Langkah pemasangan
 
@@ -326,10 +326,14 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
    - GPIO 34 adalah pin input-only; jangan diberi resistor pull-up eksternal.
    - Umumnya `DO` LOW saat suara melewati ambang (`CLAP_ACTIVE_LOW = true`).
      Potensiometer mengatur sensitivitas tepukan.
-3. **Lampu lalu lintas (RYG)**
-   - LED merah: anoda → 220 Ω → GPIO 25, katoda → GND.
-   - LED kuning: anoda → 220 Ω → GPIO 26, katoda → GND.
-   - LED hijau: anoda → 220 Ω → GPIO 27, katoda → GND.
+3. **Modul lampu lalu lintas 5 V 8 mm (RYG)**
+   - Modul ini satu papan berisi tiga LED 8 mm (merah, kuning, hijau), bukan
+     tiga LED terpisah.
+   - `VCC` modul → pin 5 V board (atau rel 5 V yang sama dengan servo), `GND` →
+     GND bersama.
+   - Masukan merah → GPIO 25, kuning → GPIO 26, hijau → GPIO 27.
+   - Resistor 220 Ω tidak diperlukan karena sudah ada di modul. Bila modul
+     bertipe common-anode (aktif-LOW), ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`.
 4. Cek ulang jalur (ingat: GPIO 6–11 pada DevKit V1 tidak boleh dipakai), nyalakan
    board, flash firmware DevKit.
 
@@ -337,7 +341,7 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
 
 | Channel | Key internal   | Jenis    | Widget | Nilai status / Arah / Label | Terhubung ke |
 | ------- | -------------- | -------- | ------ | --------------------------- | ------------ |
-| `V0`    | `lampu_ryg`    | Status   | Status | `red`, `yellow`, `green`    | LED 25/26/27 |
+| `V0`    | `lampu_ryg`    | Status   | Status | `red`, `yellow`, `green`    | Modul RYG (25/26/27) |
 | `V1`    | `palang_pintu` | Aktuator | Saklar | Terbuka / Tertutup          | Servo palang (13) |
 | `V2`    | `tepuk_tangan` | Event    | Tombol | Arah: **Masuk saja** (`in`) | KY-037 (34)  |
 
@@ -402,6 +406,7 @@ Daftar periksa:
 - [ ] Servo dan pompa memakai catu 5 V eksternal; GND bertemu di satu titik; pin 5V
       ESP32 tidak dijumper ke catu eksternal.
 - [ ] Setiap LED memakai resistor 220 Ω; buzzer dan motor memakai modul/driver.
+      Pengecualian: modul lampu lalu lintas 5 V 8 mm sudah memuat resistor sendiri.
 - [ ] `config.h` memakai Device ID hasil pendaftaran (bukan `dev_rumah`) dan tidak
       di-commit.
 - [ ] Semua channel `Vn` zona sudah dibuat dengan jenis, widget, arah event, dan

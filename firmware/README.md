@@ -96,9 +96,9 @@ pada v1.0).
 | ------------------ | ---------- | ---- | ---------- |
 | Servo palang       | Servo SG90 | 13   | `V1`       |
 | Sensor tepuk       | KY-037 DO  | 34   | `V2`       |
-| LED merah          | LED + 220 Ω| 25   | `V0`       |
-| LED kuning         | LED + 220 Ω| 26   | `V0`       |
-| LED hijau          | LED + 220 Ω| 27   | `V0`       |
+| Modul RYG — merah  | Modul 5 V 8 mm | 25 | `V0`   |
+| Modul RYG — kuning | Modul 5 V 8 mm | 26 | `V0`   |
+| Modul RYG — hijau  | Modul 5 V 8 mm | 27 | `V0`   |
 | Getaran gempa      | SW-420 DO  | 35   | `V3`, `V4` |
 
 ### 2.3 Hal yang mudah salah
@@ -111,11 +111,15 @@ pada v1.0).
    keluaran digital (DO). Bila modul memberi LOW saat mendeteksi, biarkan
    `FLAME_ACTIVE_LOW`/`CLAP_ACTIVE_LOW` bernilai `true`. Untuk SW-420, atur
    `VIBRATION_ACTIVE_LOW` sesuai modul (bawaan `false` = aktif HIGH).
-4. **Relai aktif-LOW**: ubah konstanta `*_ACTIVE_LEVEL` yang bersangkutan di
+4. **Lampu lalu lintas (RYG) adalah satu modul 5 V 8 mm**, bukan tiga LED
+   terpisah: `VCC` ke 5 V, `GND` bersama, dan masukan R/Y/G ke GPIO 25/26/27.
+   Resistor tambahan tidak diperlukan. Bila modul common-anode (aktif-LOW),
+   ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`.
+5. **Relai aktif-LOW**: ubah konstanta `*_ACTIVE_LEVEL` yang bersangkutan di
    Bagian 1, mis. `PUMP_ACTIVE_LEVEL` menjadi `LOW`.
-5. **GPIO 6–11 pada DevKit V1 tidak boleh dipakai** (flash internal). Firmware
+6. **GPIO 6–11 pada DevKit V1 tidak boleh dipakai** (flash internal). Firmware
    sudah menghindarinya.
-6. **GPIO 38 dan 48 pada ESP32-S3 terhubung ke LED RGB onboard.** Lampu kamar
+7. **GPIO 38 dan 48 pada ESP32-S3 terhubung ke LED RGB onboard.** Lampu kamar
    dipindah ke GPIO 47 agar tidak mengganggu LED RGB. **GPIO 39–42 adalah pin
    JTAG**; aman sebagai GPIO selama JTAG eksternal tidak dipakai.
 

@@ -179,11 +179,16 @@ relay) dan dioda flyback. GPIO ESP32 tidak boleh menyalakan motor secara langsun
 
 ### 5.3 Sektor Jalan **[R]**
 
-| Komponen      | Jumlah | Peran                                | Jenis data |
-| ------------- | ------ | ------------------------------------ | ---------- |
-| Lampu RYG     | 3      | Lampu lalu lintas (merah/kuning/hijau) | status   |
+| Komponen                        | Jumlah | Peran                                  | Jenis data |
+| ------------------------------- | ------ | -------------------------------------- | ---------- |
+| Modul lampu lalu lintas 5 V 8 mm | 1     | Lampu lalu lintas (merah/kuning/hijau) | status     |
 | Servo SG90    | 1      | Palang pintu kompleks                | aktuator   |
 | KY-037        | 1      | Sensor tepuk tangan                  | event      |
+
+Catatan: "Lampu RYG" adalah **satu modul lampu lalu lintas 5 V dengan tiga LED
+8 mm** (merah, kuning, hijau) dalam satu papan, bukan tiga LED terpisah. Modul
+diberi VCC 5 V dan GND bersama; resistor 220 Ω tidak diperlukan karena modul
+sudah memuat resistor internal.
 
 ### 5.4 Sektor Umum **[R]**
 
@@ -267,9 +272,9 @@ Jumlah pin terpakai: 15 (3 input: GPIO 4, 6, 7; 12 output: GPIO 5, 8–14, 39–
 | ------------------ | ---------- | ---- | ------- | ---------------------- |
 | Servo palang pintu | Servo SG90 | 13   | `V1`    | 5V eksternal           |
 | Sensor tepuk       | KY-037 DO  | 34   | `V2`    | Input-only; aktif-LOW  |
-| LED merah          | RYG        | 25   | `V0`    | Resistor 220 Ω         |
-| LED kuning         | RYG        | 26   | `V0`    | Resistor 220 Ω         |
-| LED hijau          | RYG        | 27   | `V0`    | Resistor 220 Ω         |
+| Modul RYG — merah  | Modul 5 V 8 mm | 25 | `V0` | Masukan modul; VCC 5 V |
+| Modul RYG — kuning | Modul 5 V 8 mm | 26 | `V0` | Masukan modul; VCC 5 V |
+| Modul RYG — hijau  | Modul 5 V 8 mm | 27 | `V0` | Masukan modul; VCC 5 V |
 
 ### 6.7 ESP32-DevKit V1 — Sektor Umum
 
@@ -286,6 +291,10 @@ Jumlah pin terpakai pada `dev_jalan`: 6 (2 input: GPIO 34, 35; 4 output: GPIO 13
   Menarik arus servo dari pin 3V3/5V board menyebabkan reset acak. **[P]**
 - LED putih 6 buah: gunakan resistor 220 Ω per LED, atau modul relay jika LED
   bertegangan rumah. **[P]**
+- Modul lampu lalu lintas 5 V 8 mm: `VCC` ke rel 5 V dan `GND` bersama; resistor
+  tidak diperlukan karena sudah ada di modul. Arus kecil (hanya satu LED menyala,
+  ±20 mA), jadi pin `5V` board cukup. Untuk modul common-anode (aktif-LOW),
+  ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`. **[P]**
 - Modul relay aktif-LOW perlu diperhatikan saat boot agar tidak "menyala sesaat". **[P]**
 
 ---
@@ -574,6 +583,11 @@ pada siang hari.
 | Kuning | 5 detik **[R]**  |
 | Hijau  | 15 detik **[R]** |
 
+Perangkat kerasnya satu **modul lampu lalu lintas 5 V dengan tiga LED 8 mm**
+dalam satu papan (bukan tiga LED terpisah); firmware menganggap masukannya
+aktif-HIGH (modul common-cathode). Untuk modul common-anode, ubah
+`RYG_*_ACTIVE_LEVEL` menjadi `LOW`. **[P]**
+
 Siklus berulang otomatis; status `V0` (`red`/`yellow`/`green`) dilaporkan setiap
 pergantian fase. Dashboard hanya memantau, tidak mengontrol fase. **[P]**
 
@@ -696,7 +710,8 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 
 ## 16. Keputusan yang Masih Terbuka
 
-| No | Pertanyaan                                                                | Dampak                        || -- | ------------------------------------------------------------------------- | ----------------------------- |
+| No | Pertanyaan                                                                | Dampak                          |
+| -- | ------------------------------------------------------------------------- | ------------------------------- |
 | 1  | Enam LED putih: "Dapur" disebut dua kali — dua titik atau salah tulis?     | Nama channel, jumlah pin      |
 | 2  | Jam nyala lampu kandang ayam ("jam dirumah aja")?                          | Logika jadwal                 |
 | 3  | Perilaku suhu 40–50 °C: alarm atau hanya laporan?                          | Logika alarm dapur            |
@@ -707,6 +722,10 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 | 8  | Apakah override manual bersifat sementara atau sampai diubah lagi?         | Perilaku lampu dan pompa      |
 | 9  | Deteksi HC-SR04 **membuka** garasi otomatis, atau hanya mencegah penutupan? | Logika garasi, isi firmware   |
 | 10 | Fitur perintah suara: diproses di browser (Web Speech API) atau di perangkat? | Board, library, ukuran firmware |
+
+Catatan: jenis lampu lalu lintas **sudah diputuskan** — satu modul 5 V 8 mm,
+bukan tiga LED terpisah (lihat §5.3, §6.6, dan §10.10), sehingga tidak lagi
+menjadi keputusan terbuka.
 
 Sementara keputusan belum diambil, firmware memakai nilai bawaan yang tercatat di
 `firmware/README.md` §5. Nilai itu bisa diubah tanpa menyentuh server.

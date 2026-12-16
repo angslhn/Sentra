@@ -113,10 +113,18 @@ Hal wajib diperhatikan:
      Key** yang hanya tampil **sekali**. Salin ke `config.h`:
      `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY`. Bila secret hilang, pakai
      **Rotasi secret** di halaman **Kelola** lalu flash ulang.
-3. Isi juga `WIFI_SSID`, `WIFI_PASSWORD`, `SENTRA_HOST` (IP backend tanpa `http://`),
-   `SENTRA_PORT 3000`, `SENTRA_USE_TLS 0`, `SENTRA_PATH "/api/telemetry"`.
+3. Isi juga `WIFI_SSID`, `WIFI_PASSWORD`, `SENTRA_HOST`, `SENTRA_PORT`,
+   `SENTRA_USE_TLS`, `SENTRA_TLS_INSECURE`, `SENTRA_PATH "/api/telemetry"`.
    Salin `config.h.example` → `config.h` di folder sketch yang sama. `config.h` tidak
    di-commit.
+   - **Server HTTPS (produksi, mis. InstaBox):** `SENTRA_HOST` berisi host tanpa
+     `https://` (mis. `3000-xxxx.instabox.tech`), `SENTRA_PORT 443`,
+     `SENTRA_USE_TLS 1`, `SENTRA_TLS_INSECURE 0`, dan `SENTRA_ROOT_CA` diisi root CA
+     penerbit sertifikat (contoh Amazon Root CA 1 tersedia di `config.h.example`).
+     Firmware menyinkronkan NTP dulu sebelum mengirim karena verifikasi sertifikat
+     membutuhkan jam yang benar.
+   - **Uji LAN (HTTP polos):** `SENTRA_HOST` berisi IP backend, `SENTRA_PORT 3000`,
+     `SENTRA_USE_TLS 0`. Mode `SENTRA_TLS_INSECURE 1` hanya untuk uji lokal.
 4. Flash sesuai board (ESP32S3 Dev Module / ESP32 Dev Module), buka Serial Monitor
    115200, cek `[boot] sektor: ...` dan `[boot] jumlah channel: 20` (S3) atau `5`
    (DevKit).
@@ -407,7 +415,8 @@ Daftar periksa:
 
 | Gejala | Periksa |
 | ------ | ------- |
-| Perangkat tetap **Offline** | Serial Monitor 115200: ada `[wifi]` tersambung? `[http] gagal, kode ...`? Cocokkan `SENTRA_HOST`/port, `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY` dengan panel kredensial. |
+| Perangkat tetap **Offline** | Serial Monitor 115200: ada `[wifi]` tersambung? `[http] gagal, kode ...`? Cocokkan `SENTRA_HOST`/port, `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY` dengan panel kredensial. Untuk HTTPS, pastikan `SENTRA_PORT 443`, `SENTRA_USE_TLS 1`, `SENTRA_ROOT_CA` cocok dengan penerbit sertifikat server, dan NTP sudah tersinkron. |
+| Gagal TLS (`setCACert`/sertifikat tidak valid) | `SENTRA_ROOT_CA` harus berisi root CA penerbit (bukan sertifikat leaf). Cek jam perangkat lewat log `[waktu]`; bila jam belum sinkron, firmware menahan pengiriman sampai NTP berhasil. |
 | Online, tetapi widget kosong | Nama channel harus persis `V0`…`Vn` (huruf `V` besar); jenis channel harus cocok dengan isi firmware; nilai status harus ada di `enum_values`. Channel yang belum terdaftar diabaikan server (`invalid_channels`). |
 | Nilai status tidak berubah | Pastikan daftar `Nilai status` di form persis (peka huruf besar/kecil), mis. `aman, bahaya` atau `red, yellow, green`. |
 | Sensor angka tidak terisi | Cek wiring `DATA`/`AO`/`TRIG`/`ECHO`, rel 3V3/5V, dan pembagi HC-SR04. DHT22 dibaca tiap 2 detik; tunggu ≥ 2 siklus kirim. |

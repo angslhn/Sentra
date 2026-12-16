@@ -653,9 +653,12 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 2. Secret hanya ditampilkan sekali; server menyimpan hash-nya. **[R]**
 3. Rotasi secret berarti firmware harus di-flash ulang. **[R]**
 4. Semua lalu lintas perangkat memakai HTTPS port 443; tidak ada MQTT/raw TCP. **[R]**
+   Firmware memverifikasi sertifikat server dengan root CA yang ditanam di
+   `config.h` (`SENTRA_ROOT_CA`) dan menyinkronkan NTP lebih dulu karena
+   verifikasi membutuhkan jam yang benar. **[P]**
    Firmware tetap menyediakan mode HTTP polos untuk demo di jaringan lokal
-   (`SENTRA_USE_TLS 0`), dan mode HTTPS tanpa verifikasi sertifikat hanya untuk
-   pengujian. **[P]**
+   (`SENTRA_USE_TLS 0`), dan mode HTTPS tanpa verifikasi sertifikat
+   (`SENTRA_TLS_INSECURE 1`) hanya untuk pengujian. **[P]**
 5. Server memeriksa kepemilikan perangkat di lapisan service, bukan hanya di UI. **[R]**
 6. Kredensial firmware tidak ditulis di repositori; disimpan di file konfigurasi lokal
    yang tidak di-commit. **[P]**

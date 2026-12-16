@@ -31,6 +31,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 - `firmware/README.md`: tabel wiring kedua board, daftar channel yang harus dibuat
   di menu Pengaturan, langkah flash, nilai ambang bawaan, dan batasan yang diketahui.
 - `firmware/*/config.h.example` sebagai contoh konfigurasi lokal tiap board.
+- Verifikasi sertifikat TLS pada kedua firmware: `SENTRA_ROOT_CA` ditanam di
+  `config.h`, `SENTRA_TLS_INSECURE 0` mengaktifkan verifikasi, dan firmware
+  menyinkronkan NTP lebih dulu karena sertifikat membutuhkan jam yang benar.
+  `config.h.example` kini memuat contoh Amazon Root CA 1 untuk server InstaBox.
 - `ARCHITECTURE.md`: dokumen arsitektur perangkat keras (pembagian sektor, peta pin,
   peta channel, kontrak telemetri dan perintah, logika otomasi, serta keputusan yang
   masih terbuka).
@@ -106,6 +110,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diperbaiki
 
+- Login dashboard gagal dengan pesan "Endpoint tidak ditemukan" ketika
+  `VITE_API_URL` diisi origin tanpa akhiran `/api`. `src/config/env.ts` kini
+  menormalkan nilai tersebut (origin saja otomatis ditambah `/api`), dan
+  `.env.example` serta `README.md` menjelaskan syaratnya.
 - Format payload channel `kind: event` pada dokumen arsitektur memakai bentuk
   `{"event":"<teks>"}` sesuai validasi server, bukan `{"v": ...}`.
 - Label waktu di bawah grafik riwayat telemetri tidak lagi menumpuk dengan kartu

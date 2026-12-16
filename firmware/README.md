@@ -176,7 +176,10 @@ pada respons server dan tidak disimpan.
 2. Salin `firmware/esp32-s3/config.h.example` menjadi
    `firmware/esp32-s3/config.h`.
 3. Isi `config.h`: `WIFI_SSID`, `WIFI_PASSWORD`, `SENTRA_HOST`, `SENTRA_PORT`,
-   `SENTRA_USE_TLS`, `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY`.
+   `SENTRA_USE_TLS`, `SENTRA_TLS_INSECURE`, `DEVICE_ID`, `ID_DASHBOARD`,
+   `DASHBOARD_SECRET_KEY`, serta `NTP_SERVER_1`/`NTP_SERVER_2`.
+   Untuk server HTTPS, tambahkan juga `SENTRA_ROOT_CA` (root CA penerbit
+   sertifikat; contoh Amazon Root CA 1 tersedia di `config.h.example`).
 4. Buka `firmware/esp32-s3/esp32-s3.ino` di Arduino IDE.
 5. Pilih board **ESP32S3 Dev Module** dan port yang benar.
 6. Upload, lalu buka Serial Monitor **115200 baud** untuk melihat log.
@@ -185,7 +188,9 @@ pada respons server dan tidak disimpan.
 
 1. Salin `firmware/esp32-devkitv1/config.h.example` menjadi
    `firmware/esp32-devkitv1/config.h`.
-2. Isi `config.h` dengan WiFi, alamat server, dan kredensial `dev_jalan`.
+2. Isi `config.h` dengan WiFi, alamat server, kredensial `dev_jalan`, dan
+   `NTP_SERVER_1`/`NTP_SERVER_2`. Untuk server HTTPS, tambahkan `SENTRA_ROOT_CA`
+   seperti pada board S3.
 3. Buka `firmware/esp32-devkitv1/esp32-devkitv1.ino` di Arduino IDE.
 4. Pilih board **ESP32 Dev Module** dan port yang benar.
 5. Upload, lalu buka Serial Monitor **115200 baud**.
@@ -204,6 +209,28 @@ Log yang benar terlihat seperti:
 
 `config.h` tidak di-commit (lihat `.gitignore`). Bila `config.h` belum ada,
 kompilasi sengaja dihentikan oleh `#error` dengan pesan yang jelas.
+
+### 4.4 Mode HTTPS
+
+Saat `SENTRA_USE_TLS 1` dan `SENTRA_TLS_INSECURE 0`, firmware memverifikasi
+sertifikat server memakai `SENTRA_ROOT_CA` yang ditanam di `config.h`. Contoh:
+
+```c
+#define SENTRA_HOST "3000-xxxx.instabox.tech"
+#define SENTRA_PORT 443
+#define SENTRA_USE_TLS 1
+#define SENTRA_TLS_INSECURE 0
+```
+
+- `SENTRA_ROOT_CA` wajib berisi **root CA penerbit** (bukan sertifikat leaf).
+  Untuk `*.instabox.tech`, root-nya adalah Amazon Root CA 1 (contoh tersedia
+  dalam keadaan komentar di `config.h.example`).
+- Verifikasi sertifikat membutuhkan jam yang benar, sehingga firmware meminta
+  sinkronisasi NTP (`NTP_SERVER_1`, `NTP_SERVER_2`) dan menahan pengiriman
+  sampai waktu tersinkron. Log menampilkan `[waktu] meminta sinkronisasi NTP`
+  dan `[tls] verifikasi sertifikat aktif`.
+- Bila `SENTRA_TLS_INSECURE 0` tetapi `SENTRA_ROOT_CA` tidak didefinisikan,
+  kompilasi dihentikan dengan `#error`.
 
 Catatan verifikasi: kedua sketch **sudah dikompilasi** dengan `arduino-cli`
 (`esp32:esp32:esp32s3` dan `esp32:esp32:esp32`, ESP32 core 4.0.0) tanpa error.
@@ -262,13 +289,13 @@ tanpa menyentuh server.
    mati maksimal 30 paket.
 4. **Jam.** Otomasi berbasis jadwal (`dev_rumah`) baru aktif setelah NTP tersinkron.
    Sebelum itu lampu dan pompa berada pada kondisi aman (mati). `dev_jalan` tidak
-   memakai jam sama sekali.
+   memakai jam untuk otomasi, tetapi tetap menyinkronkan NTP untuk verifikasi TLS.
 5. **Satu `DHT22` dibaca tiap 2 detik.** Membaca lebih cepat menghasilkan `NaN`
    dan channel suhu tidak dikirim pada jendela itu.
 6. **Fitur suara/AI belum ada.** GPIO 15–18 disisakan, tetapi belum ada kode suara
    atau perintah suara di firmware.
 7. **Penggunaan flash cukup tinggi.** Hasil kompilasi terakhir: `dev_rumah`
-   1.115.654 byte (85% dari 1,3 MB) dan `dev_jalan` 1.107.447 byte (84%). Penyebab
+   1.115.574 byte (85% dari 1,3 MB) dan `dev_jalan` 1.107.367 byte (84%). Penyebab
    utamanya WiFi + TLS. Bila nanti menambah fitur (misalnya suara), pilih skema
    partisi **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang
    aplikasi.

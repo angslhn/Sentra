@@ -886,13 +886,20 @@ void applyAlarmOutputs() {
   bool led = ledManual || fireActive;
   writeOutput(PIN_BUZZER, BUZZER_ACTIVE_LEVEL, buzzer);
 
+  static bool patternLogged = false;
   if (fireActive && led) {
+    if (!patternLogged) {
+      patternLogged = true;
+      LOGF("[LED-ALARM] pola kedip aktif (%lu ms)\n",
+           static_cast<unsigned long>(ALARM_BLINK_MS));
+    }
     if (millis() - blinkAt >= ALARM_BLINK_MS) {
       blinkAt = millis();
       blinkOn = !blinkOn;
     }
     writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, blinkOn);
   } else {
+    patternLogged = false;
     blinkOn = led;
     writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, led);
   }
@@ -1001,6 +1008,16 @@ void rumahBegin() {
   writeOutput(PIN_BUZZER, BUZZER_ACTIVE_LEVEL, false);
   writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, false);
   writeOutput(PIN_FAN, FAN_ACTIVE_LEVEL, false);
+
+  // Uji kedip LED alarm saat boot supaya wiring mudah diperiksa dari Serial
+  // Monitor: tiga kedipan singkat menandakan GPIO 11 benar-benar menggerakkan LED.
+  for (uint8_t i = 0; i < 3; i++) {
+    writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, true);
+    delay(200);
+    writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, false);
+    delay(200);
+  }
+  LOGF("[LED-ALARM] uji kedip 3 kali saat boot (GPIO %u)\n", PIN_ALARM_LED);
 
   setStatus(R_API, "aman");
   setBool(R_PINTU, false);

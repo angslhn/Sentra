@@ -41,6 +41,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- LED alarm merah pada `dev_rumah` (GPIO 11) diuji kedip tiga kali saat boot
+  agar wiring mudah diperiksa lewat Serial Monitor, dan log
+  `[LED-ALARM] pola kedip aktif (300 ms)` ditambahkan saat alarm api aktif.
+  Logika kedip (`ALARM_BLINK_MS = 300`) sendiri sudah ada sejak awal.
 - Log Serial Monitor kedua sketch disusun ulang dengan konteks nama modul untuk
   debugging lapangan: `[DHT22]` (suhu dan kelembapan tiap 2 detik), `[HC-SR04]`
   (jarak dan halangan), `[FC-28]` (kelembapan tanah dan ADC), `[KY-026]` (api),

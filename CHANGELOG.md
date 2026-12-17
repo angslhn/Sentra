@@ -41,6 +41,9 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Posisi servo pintu depan `dev_rumah` disesuaikan dengan hasil uji fisik:
+  `DOOR_CLOSED_DEG` menjadi 90 dan `DOOR_OPEN_DEG` menjadi 0 (sebelumnya
+  sebaliknya), karena arah putar servo terpasang terbalik.
 - LED alarm merah pada `dev_rumah` (GPIO 11) diuji kedip tiga kali saat boot
   agar wiring mudah diperiksa lewat Serial Monitor, dan log
   `[LED-ALARM] pola kedip aktif (300 ms)` ditambahkan saat alarm api aktif.

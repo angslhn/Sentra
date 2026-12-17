@@ -73,8 +73,8 @@ const uint32_t WIFI_RETRY_MS = 5000;     // jeda percobaan sambung ulang WiFi
 const uint16_t SERVO_MIN_US = 500;   // pulsa untuk 0 derajat
 const uint16_t SERVO_MAX_US = 2400;  // pulsa untuk 180 derajat
 
-const uint8_t DOOR_CLOSED_DEG = 0;   // pintu depan tertutup
-const uint8_t DOOR_OPEN_DEG = 90;    // pintu depan terbuka
+const uint8_t DOOR_CLOSED_DEG = 90;   // pintu depan tertutup
+const uint8_t DOOR_OPEN_DEG = 0;    // pintu depan terbuka
 const uint8_t GARAGE_CLOSED_DEG = 0; // garasi tertutup
 const uint8_t GARAGE_OPEN_DEG = 90;  // garasi terbuka
 

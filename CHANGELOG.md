@@ -41,6 +41,15 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Log Serial Monitor kedua sketch disusun ulang dengan konteks nama modul untuk
+  debugging lapangan: `[DHT22]` (suhu dan kelembapan tiap 2 detik), `[HC-SR04]`
+  (jarak dan halangan), `[FC-28]` (kelembapan tanah dan ADC), `[KY-026]` (api),
+  `[KY-037]` (tepukan), `[SW-420]` (getaran), `[SG-90R]` (gerak servo pintu,
+  garasi, palang, dispenser pakan), `[LED-WHITE]` (lampu putih per nama ruang),
+  `[LED-ALARM]`, `[LED-RYG]`, `[HW-508]` (buzzer), `[kipas]`, `[pakan]`, dan
+  `[pompa]`. Perubahan hanya pada `LOGF` (Serial Monitor), tidak mengubah
+  payload telemetri maupun perilaku otomasi. `firmware/README.md` §4.3
+  disesuaikan dengan contoh dan tabel konteks baru.
 - Skrip `firmware/flash.bat` ditambahkan untuk compile dan upload di Windows
   tanpa terkena error path berspasi (`C:\Users\Aang Solihin`): direktori data
   Arduino dipetakan sementara ke drive bebas spasi lalu dilepas lagi. Mendukung

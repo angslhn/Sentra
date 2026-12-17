@@ -178,6 +178,9 @@ const uint8_t PIN_BUZZER = 10;
 const uint8_t PIN_ALARM_LED = 11;
 const uint8_t PIN_FAN = 12;
 const uint8_t PIN_LAMP[6] = {13, 14, 47, 39, 40, 41}; // 38/48 dihindari: LED RGB onboard
+// Nama lampu putih sesuai label channel di dashboard (V9 sampai V14).
+const char* const LAMP_NAMES[6] = {"dapur 1", "ruang tengah", "kamar",
+                                   "dapur 2", "garasi",       "depan"};
 
 const uint8_t PIN_SOIL = 1;      // ADC1
 const uint8_t PIN_PUMP = 2;
@@ -870,7 +873,8 @@ void applyLamp(uint8_t lampIndex) {
   static bool lastPhysical[6] = {false, false, false, false, false, false};
   if (physical != lastPhysical[lampIndex]) {
     lastPhysical[lampIndex] = physical;
-    LOGF("[lampu] %s %s\n", slots[R_LAMPU_1 + lampIndex].name, physical ? "menyala" : "mati");
+    LOGF("[LED-WHITE] lampu %s %s\n", LAMP_NAMES[lampIndex],
+         physical ? "menyala" : "mati");
   }
   writeOutput(PIN_LAMP[lampIndex], LAMP_ACTIVE_LEVEL, physical);
   setBool(R_LAMPU_1 + lampIndex, physical);
@@ -893,6 +897,17 @@ void applyAlarmOutputs() {
     writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, led);
   }
 
+  static bool lastBuzzer = false;
+  static bool lastLed = false;
+  if (buzzer != lastBuzzer) {
+    lastBuzzer = buzzer;
+    LOGF("[HW-508] buzzer %s\n", buzzer ? "menyala" : "mati");
+  }
+  if (led != lastLed) {
+    lastLed = led;
+    LOGF("[LED-ALARM] LED alarm %s\n", led ? "menyala" : "mati");
+  }
+
   setBool(R_BUZZER, buzzer);
   setBool(R_LED_ALARM, led);
 }
@@ -911,7 +926,12 @@ void applyFan() {
   static bool lastPhysical = false;
   if (physical != lastPhysical) {
     lastPhysical = physical;
-    LOGF("[kipas] %s\n", physical ? "menyala" : "mati");
+    if (haveTemperature) {
+      LOGF("[kipas] %s (%s, suhu %.1f C)\n", physical ? "menyala" : "mati",
+           manual ? "manual" : "otomatis", static_cast<double>(lastTemperature));
+    } else {
+      LOGF("[kipas] %s (%s)\n", physical ? "menyala" : "mati", manual ? "manual" : "otomatis");
+    }
   }
   writeOutput(PIN_FAN, FAN_ACTIVE_LEVEL, physical);
   setBool(R_KIPAS, physical);
@@ -919,8 +939,16 @@ void applyFan() {
 
 /** Otomasi buka dan tutup garasi. */
 void applyGarage() {
+  static bool obstacleLogged = false;
   if (haveDistance && lastDistance < GARAGE_SAFE_CM) {
     garageBlockedUntil = millis() + GARAGE_BLOCK_HOLD_MS;
+    if (!obstacleLogged) {
+      obstacleLogged = true;
+      LOGF("[HC-SR04] halangan %.1f cm, penutupan garasi ditahan\n",
+           static_cast<double>(lastDistance));
+    }
+  } else {
+    obstacleLogged = false;
   }
 
   if (heldUntil(garageManualUntil)) return;
@@ -930,7 +958,8 @@ void applyGarage() {
     garageOpenedAt = millis();
     applyDoorOutputs();
     setBool(R_GARASI, true);
-    LOGF("[garasi] mobil terdeteksi %.1f cm, garasi dibuka\n", static_cast<double>(lastDistance));
+    LOGF("[SG-90R] pintu garasi terbuka (mobil terdeteksi %.1f cm)\n",
+         static_cast<double>(lastDistance));
     return;
   }
 
@@ -940,7 +969,7 @@ void applyGarage() {
     garageOpen = false;
     applyDoorOutputs();
     setBool(R_GARASI, false);
-    LOGF("[garasi] menutup setelah %lu detik tanpa halangan\n",
+    LOGF("[SG-90R] pintu garasi tertutup otomatis setelah %lu detik\n",
          static_cast<unsigned long>(GARAGE_CLOSE_DELAY_MS / 1000));
   }
 }
@@ -967,6 +996,7 @@ void rumahBegin() {
   servoDoor.attach(PIN_DOOR);
   servoGarage.attach(PIN_GARAGE);
   applyDoorOutputs();
+  LOGF("[SG-90R] pintu depan tertutup, pintu garasi tertutup (awal)\n");
 
   writeOutput(PIN_BUZZER, BUZZER_ACTIVE_LEVEL, false);
   writeOutput(PIN_ALARM_LED, ALARM_LED_ACTIVE_LEVEL, false);
@@ -988,19 +1018,25 @@ void rumahSample() {
     rumahLastFast = now;
 
     float distance = readDistanceCm();
+    static bool distanceLostLogged = false;
     if (distance > 0) {
+      distanceLostLogged = false;
       addNumber(R_JARAK, distance);
       lastDistance = distance;
       haveDistance = true;
+      LOGF("[HC-SR04] jarak %.1f cm\n", static_cast<double>(distance));
+    } else if (!distanceLostLogged) {
+      distanceLostLogged = true;
+      LOGF("[HC-SR04] tidak ada pantulan\n");
     }
 
     bool flame = (digitalRead(PIN_FLAME) == LOW) == FLAME_ACTIVE_LOW;
     if (flame != fireActive) {
       fireActive = flame;
       setStatus(R_API, flame ? "bahaya" : "aman");
+      LOGF("[KY-026] api %s\n", flame ? "terdeteksi" : "tidak terdeteksi");
       applyAlarmOutputs();
       for (uint8_t i = 0; i < 6; i++) applyLamp(i);
-      LOGF("[api] status %s\n", flame ? "bahaya" : "aman");
       flushTelemetry();
     }
   }
@@ -1009,6 +1045,16 @@ void rumahSample() {
     rumahLastSlow = now;
     float temperature = dht.readTemperature();
     float humidity = dht.readHumidity();
+    static bool dhtFailLogged = false;
+
+    if (!isnan(temperature) && !isnan(humidity)) {
+      dhtFailLogged = false;
+      LOGF("[DHT22] suhu %.1f C | kelembapan %.1f %%\n", static_cast<double>(temperature),
+           static_cast<double>(humidity));
+    } else if (!dhtFailLogged) {
+      dhtFailLogged = true;
+      LOGF("[DHT22] gagal membaca sensor\n");
+    }
 
     if (!isnan(temperature)) {
       addNumber(R_SUHU, temperature);
@@ -1016,23 +1062,23 @@ void rumahSample() {
       haveTemperature = true;
 
       if (temperature >= TEMP_REPORT_C && temperature < TEMP_ALARM_C) {
-        LOGF("[suhu] anomali suhu tinggi %.2f C\n", static_cast<double>(temperature));
+        LOGF("[DHT22] suhu tinggi %.1f C\n", static_cast<double>(temperature));
       }
 
       if (temperature >= TEMP_ALARM_C && !tempAlarmActive) {
         tempAlarmActive = true;
         buzzerManual = true;
         ledManual = true;
+        LOGF("[DHT22] alarm suhu aktif pada %.1f C\n", static_cast<double>(temperature));
         applyAlarmOutputs();
-        LOGF("[suhu] alarm suhu menyala pada %.2f C\n", static_cast<double>(temperature));
       } else if (tempAlarmActive && temperature <= TEMP_ALARM_CLEAR_C) {
         tempAlarmActive = false;
         if (!fireActive) {
           buzzerManual = false;
           ledManual = false;
         }
+        LOGF("[DHT22] alarm suhu normal pada %.1f C\n", static_cast<double>(temperature));
         applyAlarmOutputs();
-        LOGF("[suhu] alarm suhu padam pada %.2f C\n", static_cast<double>(temperature));
       }
     }
 
@@ -1055,7 +1101,7 @@ bool rumahSetActuator(uint8_t local, bool on) {
       doorOpen = on;
       applyDoorOutputs();
       setBool(R_PINTU, on);
-      LOGF("[pintu] %s\n", on ? "terbuka" : "tertutup");
+      LOGF("[SG-90R] pintu depan %s\n", on ? "terbuka" : "tertutup");
       return true;
     case R_GARASI:
       garageOpen = on;
@@ -1063,7 +1109,7 @@ bool rumahSetActuator(uint8_t local, bool on) {
       garageManualUntil = millis() + GARAGE_MANUAL_HOLD_MS;
       applyDoorOutputs();
       setBool(R_GARASI, on);
-      LOGF("[garasi] %s (manual)\n", on ? "terbuka" : "tertutup");
+      LOGF("[SG-90R] pintu garasi %s (manual)\n", on ? "terbuka" : "tertutup");
       return true;
     case R_BUZZER:
       buzzerManual = on;
@@ -1150,6 +1196,7 @@ void startFeed() {
   feedStateAt = millis();
   servoFeed.write(FEED_PUSH_DEG);
   setStatus(B_STATUS_PAKAN, "memberi");
+  LOGF("[SG-90R] dispenser pakan mendorong (%u derajat)\n", FEED_PUSH_DEG);
   LOGF("[pakan] mulai memberi pakan\n");
 }
 
@@ -1170,8 +1217,9 @@ void runFeed() {
     lastFeedEpoch = time(nullptr);
     setStatus(B_STATUS_PAKAN, "selesai");
     setEvent(B_PAKAN, "feed");
+    LOGF("[SG-90R] dispenser pakan kembali ke posisi diam (%u derajat)\n", FEED_REST_DEG);
+    LOGF("[pakan] selesai memberi pakan\n");
     flushTelemetry();
-    LOGF("[pakan] selesai\n");
   }
 }
 
@@ -1181,7 +1229,9 @@ float readSoilPercent() {
   float span = static_cast<float>(SOIL_RAW_DRY - SOIL_RAW_WET);
   if (span <= 0) return 0;
   float percent = (static_cast<float>(SOIL_RAW_DRY - raw) * 100.0f) / span;
-  return clampf(percent, 0.0f, 100.0f);
+  percent = clampf(percent, 0.0f, 100.0f);
+  LOGF("[FC-28] kelembapan tanah %.1f %% (ADC %d)\n", static_cast<double>(percent), raw);
+  return percent;
 }
 
 /** Otomasi penyiraman dengan ambang, batas durasi, dan jeda. */
@@ -1201,7 +1251,7 @@ void applyPump(float moisture) {
       pumpCooldownUntil = now + PUMP_COOLDOWN_MS;
       writeOutput(PIN_PUMP, PUMP_ACTIVE_LEVEL, false);
       setBool(B_POMPA, false);
-      LOGF("[pompa] berhenti pada %.1f%%, jeda %lu menit\n", static_cast<double>(moisture),
+      LOGF("[pompa] berhenti (tanah %.1f %%, jeda %lu menit)\n", static_cast<double>(moisture),
            static_cast<unsigned long>(PUMP_COOLDOWN_MS / 60000));
     }
     return;
@@ -1212,7 +1262,7 @@ void applyPump(float moisture) {
     pumpStartedAt = now;
     writeOutput(PIN_PUMP, PUMP_ACTIVE_LEVEL, true);
     setBool(B_POMPA, true);
-    LOGF("[pompa] menyala pada %.1f%%\n", static_cast<double>(moisture));
+    LOGF("[pompa] menyala (tanah %.1f %%)\n", static_cast<double>(moisture));
   }
 }
 
@@ -1229,7 +1279,7 @@ void applyCoopLamp() {
   static bool lastDesired = false;
   if (desired != lastDesired) {
     lastDesired = desired;
-    LOGF("[kandang] lampu %s\n", desired ? "menyala" : "mati");
+    LOGF("[LED-WHITE] lampu kandang %s\n", desired ? "menyala" : "mati");
   }
   setBool(B_KANDANG, desired);
 }
@@ -1262,6 +1312,7 @@ void belakangBegin() {
 
   servoFeed.attach(PIN_FEED_SERVO);
   servoFeed.write(FEED_REST_DEG);
+  LOGF("[SG-90R] dispenser pakan di posisi diam (%u derajat)\n", FEED_REST_DEG);
 
   writeOutput(PIN_PUMP, PUMP_ACTIVE_LEVEL, false);
   writeOutput(PIN_COOP_LAMP, COOP_LAMP_ACTIVE_LEVEL, false);
@@ -1317,7 +1368,7 @@ bool belakangSetActuator(uint8_t local, bool on) {
       if (!on) pumpCooldownUntil = millis() + PUMP_COOLDOWN_MS;
       writeOutput(PIN_PUMP, PUMP_ACTIVE_LEVEL, on);
       setBool(B_POMPA, on);
-      LOGF("[pompa] %s (manual)\n", on ? "menyala" : "mati");
+      LOGF("[pompa] %s (manual dashboard)\n", on ? "menyala" : "mati");
       return true;
     case B_KANDANG:
       coopManual = on;

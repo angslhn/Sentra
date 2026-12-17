@@ -698,6 +698,12 @@ void applyTrafficLight() {
   writeOutput(PIN_GREEN, RYG_GREEN_ACTIVE_LEVEL, rygState == RYG_GREEN);
   setStatus(J_LAMPU_RYG,
             rygState == RYG_RED ? "red" : (rygState == RYG_YELLOW ? "yellow" : "green"));
+  static int8_t lastLogged = -1;
+  if (lastLogged != static_cast<int8_t>(rygState)) {
+    lastLogged = static_cast<int8_t>(rygState);
+    LOGF("[LED-RYG] lampu %s menyala\n",
+         rygState == RYG_RED ? "merah" : (rygState == RYG_YELLOW ? "kuning" : "hijau"));
+  }
 }
 
 /** Memajukan fase lampu lalu lintas berdasarkan durasi tiap fase. */
@@ -720,8 +726,6 @@ void runTrafficLight() {
 
   // Fase kuning hanya 5 detik, lebih pendek dari SEND_INTERVAL_MS (10 detik).
   // Tanpa pengiriman segera, status kuning bisa terlewat di dashboard.
-  LOGF("[ryg] fase %s\n",
-       rygState == RYG_RED ? "merah" : (rygState == RYG_YELLOW ? "kuning" : "hijau"));
   flushTelemetry();
 }
 
@@ -749,6 +753,7 @@ void jalanBegin() {
 
   servoBarrier.attach(PIN_BARRIER);
   servoBarrier.write(BARRIER_CLOSED_DEG);
+  LOGF("[SG-90R] palang pintu tertutup (awal)\n");
 
   rygState = RYG_RED;
   rygChangedAt = millis();
@@ -769,8 +774,9 @@ void jalanSample() {
     lastClapAt = now;
     lastBarrierAt = now;
     setEvent(J_TEPUK, "clap");
+    LOGF("[KY-037] tepukan terdeteksi\n");
     openBarrier();
-    LOGF("[palang] tepukan terdeteksi, palang dibuka\n");
+    LOGF("[SG-90R] palang pintu terbuka (tepukan)\n");
     flushTelemetry();
   }
   lastClapLevel = level;
@@ -785,7 +791,7 @@ void jalanAutomate() {
   if (millis() - barrierOpenedAt < BARRIER_CLOSE_DELAY_MS) return;
 
   closeBarrier();
-  LOGF("[palang] menutup otomatis setelah %lu detik\n",
+  LOGF("[SG-90R] palang pintu tertutup otomatis setelah %lu detik\n",
        static_cast<unsigned long>(BARRIER_CLOSE_DELAY_MS / 1000));
 }
 
@@ -797,9 +803,11 @@ bool jalanSetActuator(uint8_t local, bool on) {
   if (on) {
     openBarrier();
     barrierManualUntil = millis() + BARRIER_MANUAL_HOLD_MS;
+    LOGF("[SG-90R] palang pintu terbuka (manual dashboard)\n");
   } else {
     closeBarrier();
     barrierManualUntil = 0;
+    LOGF("[SG-90R] palang pintu tertutup (manual dashboard)\n");
   }
   return true;
 }
@@ -809,7 +817,7 @@ void jalanAlarmReset() {
   barrierManualUntil = 0;
   lastBarrierAt = millis();
   closeBarrier();
-  LOGF("[alarm] palang dikembalikan ke posisi tertutup\n");
+  LOGF("[SG-90R] palang pintu tertutup (reset alarm)\n");
 }
 
 // ============================================================
@@ -842,7 +850,7 @@ void umumSample() {
     quakeActive = true;
     setEvent(U_GEMPA, "getar");
     setStatus(U_STATUS_GEMPA, "getar");
-    LOGF("[gempa] getaran berlebih terdeteksi\n");
+    LOGF("[SW-420] getaran terdeteksi\n");
     flushTelemetry();
   }
   lastVibrationLevel = level;
@@ -855,7 +863,7 @@ void umumAutomate() {
 
   quakeActive = false;
   setStatus(U_STATUS_GEMPA, "aman");
-  LOGF("[gempa] kondisi kembali aman\n");
+  LOGF("[SW-420] getaran mereda, kondisi aman\n");
   flushTelemetry();
 }
 
@@ -864,7 +872,7 @@ void umumAlarmReset() {
   quakeActive = false;
   lastVibrationAt = 0;
   setStatus(U_STATUS_GEMPA, "aman");
-  LOGF("[alarm] status gempa direset\n");
+  LOGF("[SW-420] status gempa direset dari dashboard\n");
 }
 
 // ============================================================

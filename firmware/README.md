@@ -240,37 +240,60 @@ pengiriman normal:
 [waktu] meminta sinkronisasi NTP
 [waktu] NTP tersinkron (epoch 1766000000)
 [http] terkirim seq 41, jendela 1000 ms
-[ryg] fase merah
-[ryg] fase kuning
+[LED-RYG] lampu merah menyala
+[LED-RYG] lampu kuning menyala
 [http] terkirim seq 42, jendela 5000 ms
-[ryg] fase hijau
+[LED-RYG] lampu hijau menyala
+[KY-037] tepukan terdeteksi
+[SG-90R] palang pintu terbuka (tepukan)
 [http] terkirim seq 43, jendela 5000 ms
+[SG-90R] palang pintu tertutup otomatis setelah 10 detik
+[SW-420] getaran terdeteksi
+[SW-420] getaran mereda, kondisi aman
+```
+
+Contoh log sensor pada `dev_rumah` (ESP32-S3):
+
+```text
+[DHT22] suhu 20.5 C | kelembapan 87.0 %
+[HC-SR04] jarak 45.3 cm
+[KY-026] api terdeteksi
+[KY-026] api tidak terdeteksi
+[FC-28] kelembapan tanah 42.5 % (ADC 1800)
+[SG-90R] pintu garasi terbuka (mobil terdeteksi 45.3 cm)
+[HW-508] buzzer menyala
+[LED-ALARM] LED alarm menyala
+[LED-WHITE] lampu dapur 1 menyala
+[SG-90R] dispenser pakan mendorong (90 derajat)
+[pakan] mulai memberi pakan
 ```
 
 Konteks yang dipakai di kedua sketch:
 
-| Konteks    | Isi log                                                             |
-| ---------- | ------------------------------------------------------------------- |
-| `[boot]`   | Identitas board, sektor, jumlah channel, `seq` awal                  |
-| `[tls]`    | Mode verifikasi sertifikat (aktif atau dimatikan)                    |
-| `[wifi]`   | Mulai menyambung, berhasil (dengan IP), terputus                     |
-| `[waktu]`  | Meminta NTP, NTP tersinkron                                         |
-| `[http]`   | Paket terkirim (`seq`, `window_ms`), jumlah perintah, gagal + kode   |
-| `[cmd]`    | Perintah dari dashboard: channel, nilai, diterapkan atau ditolak     |
-| `[ryg]`    | Fase lampu lalu lintas: merah, kuning, hijau                         |
-| `[palang]` | Tepukan membuka palang, palang menutup otomatis                      |
-| `[gempa]`  | Getaran terdeteksi, kondisi kembali aman                             |
-| `[pintu]`  | Pintu depan terbuka atau tertutup (perintah dashboard)               |
-| `[garasi]` | Mobil terdeteksi, garasi menutup, buka/tutup manual                  |
-| `[api]`    | Status sensor api: `bahaya` atau `aman`                              |
-| `[suhu]`   | Anomali suhu tinggi, alarm suhu menyala atau padam                   |
-| `[kipas]`  | Kipas menyala atau mati                                              |
-| `[lampu]`  | Lampu putih menyala atau mati (dengan nama `Vn`)                     |
-| `[jadwal]` | Jadwal lampu dari dashboard diterapkan                               |
-| `[pakan]`  | Mulai memberi pakan, selesai, jadwal dilewati                        |
-| `[pompa]`  | Pompa menyala atau berhenti (dengan kelembapan dan jeda)             |
-| `[kandang]` | Lampu kandang menyala atau mati                                     |
-| `[alarm]`  | Reset alarm dari dashboard                                           |
+| Konteks       | Isi log                                                                 |
+| ------------- | ----------------------------------------------------------------------- |
+| `[boot]`      | Identitas board, sektor, jumlah channel, `seq` awal                      |
+| `[tls]`       | Mode verifikasi sertifikat (aktif atau dimatikan)                        |
+| `[wifi]`      | Mulai menyambung, berhasil (dengan IP), terputus                         |
+| `[waktu]`     | Meminta NTP, NTP tersinkron                                              |
+| `[http]`      | Paket terkirim (`seq`, `window_ms`), jumlah perintah, gagal + kode       |
+| `[cmd]`       | Perintah dari dashboard: channel, nilai, diterapkan atau ditolak         |
+| `[DHT22]`     | `suhu <x> C \| kelembapan <y> %`, gagal baca, suhu tinggi, alarm suhu    |
+| `[HC-SR04]`   | Jarak mobil (cm), tidak ada pantulan, halangan di bawah palang garasi    |
+| `[FC-28]`     | Kelembapan tanah (%) beserta nilai ADC mentah                           |
+| `[KY-026]`    | Api terdeteksi atau tidak terdeteksi                                    |
+| `[KY-037]`    | Tepukan terdeteksi (pemicu palang)                                       |
+| `[SW-420]`    | Getaran terdeteksi, mereda, reset dari dashboard                        |
+| `[SG-90R]`    | Gerak servo: pintu depan, garasi, palang, dispenser pakan                |
+| `[LED-WHITE]` | Lampu putih (dapur 1, ruang tengah, kamar, dapur 2, garasi, depan, kandang) |
+| `[LED-ALARM]` | LED alarm menyala atau mati                                              |
+| `[LED-RYG]`   | Lampu lalu lintas: merah, kuning, hijau menyala                          |
+| `[HW-508]`    | Buzzer alarm menyala atau mati                                           |
+| `[kipas]`     | Kipas menyala atau mati beserta pemicu (manual/otomatis, suhu)           |
+| `[jadwal]`    | Jadwal lampu dari dashboard diterapkan                                   |
+| `[pakan]`     | Mulai memberi pakan, selesai, jadwal dilewati                            |
+| `[pompa]`     | Pompa menyala atau berhenti (dengan kelembapan tanah dan jeda)           |
+| `[alarm]`     | Reset alarm dari dashboard                                               |
 
 Catatan: `WIFI_PASSWORD`, `DASHBOARD_SECRET_KEY`, dan `ID_DASHBOARD` **tidak
 pernah** dicetak ke Serial Monitor.

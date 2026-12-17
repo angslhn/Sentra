@@ -41,10 +41,17 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Log Serial Monitor dilengkapi di kedua sketch dengan format seragam
+  `[konteks] pesan`: WiFi tersambung (dengan IP) dan terputus, NTP tersinkron,
+  paket terkirim (`seq`, `window_ms`), fase lampu lalu lintas, serta setiap
+  perubahan status aktuator (pintu, garasi manual, kipas, lampu putih, lampu
+  kandang, pompa manual). `firmware/README.md` §4.3 memuat contoh alur log dan
+  tabel daftar konteks; `ARCHITECTURE.md` §13 butir 8 mencatat kebijakan ini.
 - Dokumentasi perangkat keras lampu lalu lintas dikoreksi: perangkatnya adalah
-  **satu modul 5 V 8 mm** berisi tiga LED (merah, kuning, hijau), bukan tiga LED
-  terpisah. Resistor 220 Ω per LED tidak lagi dicantumkan karena modul sudah
-  memuat resistor internal, dan tabel §16 `ARCHITECTURE.md` yang rusak diperbaiki.
+  **satu modul 5 V 8 mm** berisi tiga LED (merah, kuning, hijau) dengan 4 pin
+  `R`/`Y`/`G`/`GND` (common-cathode, tanpa pin VCC), bukan tiga LED terpisah.
+  Resistor 220 Ω per LED tidak lagi dicantumkan karena modul sudah memuat
+  resistor internal, dan tabel §16 `ARCHITECTURE.md` yang rusak diperbaiki.
 - `GUIDE.md` §0.2 diperluas menjadi tabel arti label pin (daya, sinyal, terminal
   beban relay) lengkap dengan daftar label yang mudah tertukar (`G` Ground vs
   Green, `D0` digital output vs GPIO0, `NC` modul vs relay, `VIN` vs `IN`), dan

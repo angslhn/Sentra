@@ -209,14 +209,54 @@ pada respons server dan tidak disimpan.
 ### 4.3 Setelah upload
 
 Pastikan dashboard menerima data dalam ±10 detik setelah perangkat tersambung.
-Log yang benar terlihat seperti:
+Semua log memakai format `[konteks] pesan`. Contoh alur log saat boot dan
+pengiriman normal:
 
 ```text
 === Sentra — ESP32-DevKit V1 (dev_jalan) ===
 [boot] sektor: Jalan + Umum
 [boot] jumlah channel: 5
 [boot] seq mulai dari 40
+[tls] verifikasi sertifikat aktif
+[wifi] menyambung ke <nama-wifi>
+[wifi] tersambung, IP 192.168.1.50
+[waktu] meminta sinkronisasi NTP
+[waktu] NTP tersinkron (epoch 1766000000)
+[http] terkirim seq 41, jendela 1000 ms
+[ryg] fase merah
+[ryg] fase kuning
+[http] terkirim seq 42, jendela 5000 ms
+[ryg] fase hijau
+[http] terkirim seq 43, jendela 5000 ms
 ```
+
+Konteks yang dipakai di kedua sketch:
+
+| Konteks    | Isi log                                                             |
+| ---------- | ------------------------------------------------------------------- |
+| `[boot]`   | Identitas board, sektor, jumlah channel, `seq` awal                  |
+| `[tls]`    | Mode verifikasi sertifikat (aktif atau dimatikan)                    |
+| `[wifi]`   | Mulai menyambung, berhasil (dengan IP), terputus                     |
+| `[waktu]`  | Meminta NTP, NTP tersinkron                                         |
+| `[http]`   | Paket terkirim (`seq`, `window_ms`), jumlah perintah, gagal + kode   |
+| `[cmd]`    | Perintah dari dashboard: channel, nilai, diterapkan atau ditolak     |
+| `[ryg]`    | Fase lampu lalu lintas: merah, kuning, hijau                         |
+| `[palang]` | Tepukan membuka palang, palang menutup otomatis                      |
+| `[gempa]`  | Getaran terdeteksi, kondisi kembali aman                             |
+| `[pintu]`  | Pintu depan terbuka atau tertutup (perintah dashboard)               |
+| `[garasi]` | Mobil terdeteksi, garasi menutup, buka/tutup manual                  |
+| `[api]`    | Status sensor api: `bahaya` atau `aman`                              |
+| `[suhu]`   | Anomali suhu tinggi, alarm suhu menyala atau padam                   |
+| `[kipas]`  | Kipas menyala atau mati                                              |
+| `[lampu]`  | Lampu putih menyala atau mati (dengan nama `Vn`)                     |
+| `[jadwal]` | Jadwal lampu dari dashboard diterapkan                               |
+| `[pakan]`  | Mulai memberi pakan, selesai, jadwal dilewati                        |
+| `[pompa]`  | Pompa menyala atau berhenti (dengan kelembapan dan jeda)             |
+| `[kandang]` | Lampu kandang menyala atau mati                                     |
+| `[alarm]`  | Reset alarm dari dashboard                                           |
+
+Catatan: `WIFI_PASSWORD`, `DASHBOARD_SECRET_KEY`, dan `ID_DASHBOARD` **tidak
+pernah** dicetak ke Serial Monitor.
 
 `config.h` tidak di-commit (lihat `.gitignore`). Bila `config.h` belum ada,
 kompilasi sengaja dihentikan oleh `#error` dengan pesan yang jelas.

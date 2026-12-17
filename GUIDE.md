@@ -514,6 +514,7 @@ Daftar periksa:
 | Gejala | Periksa |
 | ------ | ------- |
 | Perangkat tetap **Offline** | Serial Monitor 115200: ada `[wifi]` tersambung? `[http] gagal, kode ...`? Cocokkan `SENTRA_HOST`/port, `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY` dengan panel kredensial. Untuk HTTPS, pastikan `SENTRA_PORT 443`, `SENTRA_USE_TLS 1`, `SENTRA_ROOT_CA` cocok dengan penerbit sertifikat server, dan NTP sudah tersinkron. |
+| Ingin memastikan data terkirim | Semua log berformat `[konteks] pesan`; cari `[http] terkirim seq ...` (daftar konteks lengkap di `firmware/README.md` §4.3). |
 | Gagal TLS (`setCACert`/sertifikat tidak valid) | `SENTRA_ROOT_CA` harus berisi root CA penerbit (bukan sertifikat leaf). Cek jam perangkat lewat log `[waktu]`; bila jam belum sinkron, firmware menahan pengiriman sampai NTP berhasil. |
 | Online, tetapi widget kosong | Nama channel harus persis `V0`…`Vn` (huruf `V` besar); jenis channel harus cocok dengan isi firmware; nilai status harus ada di `enum_values`. Channel yang belum terdaftar diabaikan server (`invalid_channels`). |
 | Nilai status tidak berubah | Pastikan daftar `Nilai status` di form persis (peka huruf besar/kecil), mis. `aman, bahaya` atau `red, yellow, green`. |

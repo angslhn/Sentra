@@ -635,7 +635,18 @@ uint8_t parseCommands(const String& body, Command* out, uint8_t max) {
 
 /** Menyambung ulang WiFi tanpa memblokir loop. */
 void ensureWifi() {
-  if (WiFi.status() == WL_CONNECTED) return;
+  static bool wasConnected = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!wasConnected) {
+      wasConnected = true;
+      LOGF("[wifi] tersambung, IP %s\n", WiFi.localIP().toString().c_str());
+    }
+    return;
+  }
+  if (wasConnected) {
+    wasConnected = false;
+    LOGF("[wifi] terputus, mencoba menyambung ulang\n");
+  }
   static uint32_t lastTryAt = 0;
   if (lastTryAt != 0 && millis() - lastTryAt < WIFI_RETRY_MS) return;
   lastTryAt = millis();
@@ -646,7 +657,15 @@ void ensureWifi() {
 
 /** Meminta sinkronisasi waktu NTP selama belum tersinkron. */
 void ensureTime() {
-  if (timeSynced()) return;
+  static bool wasSynced = false;
+  if (timeSynced()) {
+    if (!wasSynced) {
+      wasSynced = true;
+      LOGF("[waktu] NTP tersinkron (epoch %ld)\n", static_cast<long>(time(nullptr)));
+    }
+    return;
+  }
+  wasSynced = false;
   static uint32_t lastTryAt = 0;
   if (lastTryAt != 0 && millis() - lastTryAt < 5000) return;
   lastTryAt = millis();
@@ -848,6 +867,11 @@ void applyLamp(uint8_t lampIndex) {
     }
   }
   bool physical = desired && !fireActive;
+  static bool lastPhysical[6] = {false, false, false, false, false, false};
+  if (physical != lastPhysical[lampIndex]) {
+    lastPhysical[lampIndex] = physical;
+    LOGF("[lampu] %s %s\n", slots[R_LAMPU_1 + lampIndex].name, physical ? "menyala" : "mati");
+  }
   writeOutput(PIN_LAMP[lampIndex], LAMP_ACTIVE_LEVEL, physical);
   setBool(R_LAMPU_1 + lampIndex, physical);
 }
@@ -884,6 +908,11 @@ void applyFan() {
   }
   bool manual = fanManual && heldUntil(fanOverrideUntil);
   bool physical = manual ? fanManual : fanAuto;
+  static bool lastPhysical = false;
+  if (physical != lastPhysical) {
+    lastPhysical = physical;
+    LOGF("[kipas] %s\n", physical ? "menyala" : "mati");
+  }
   writeOutput(PIN_FAN, FAN_ACTIVE_LEVEL, physical);
   setBool(R_KIPAS, physical);
 }
@@ -1026,6 +1055,7 @@ bool rumahSetActuator(uint8_t local, bool on) {
       doorOpen = on;
       applyDoorOutputs();
       setBool(R_PINTU, on);
+      LOGF("[pintu] %s\n", on ? "terbuka" : "tertutup");
       return true;
     case R_GARASI:
       garageOpen = on;
@@ -1033,6 +1063,7 @@ bool rumahSetActuator(uint8_t local, bool on) {
       garageManualUntil = millis() + GARAGE_MANUAL_HOLD_MS;
       applyDoorOutputs();
       setBool(R_GARASI, on);
+      LOGF("[garasi] %s (manual)\n", on ? "terbuka" : "tertutup");
       return true;
     case R_BUZZER:
       buzzerManual = on;
@@ -1195,6 +1226,11 @@ void applyCoopLamp() {
     desired = nowMinute < 0 ? false : insideWindow(nowMinute, COOP_ON_MINUTE, COOP_OFF_MINUTE);
   }
   writeOutput(PIN_COOP_LAMP, COOP_LAMP_ACTIVE_LEVEL, desired);
+  static bool lastDesired = false;
+  if (desired != lastDesired) {
+    lastDesired = desired;
+    LOGF("[kandang] lampu %s\n", desired ? "menyala" : "mati");
+  }
   setBool(B_KANDANG, desired);
 }
 
@@ -1281,6 +1317,7 @@ bool belakangSetActuator(uint8_t local, bool on) {
       if (!on) pumpCooldownUntil = millis() + PUMP_COOLDOWN_MS;
       writeOutput(PIN_PUMP, PUMP_ACTIVE_LEVEL, on);
       setBool(B_POMPA, on);
+      LOGF("[pompa] %s (manual)\n", on ? "menyala" : "mati");
       return true;
     case B_KANDANG:
       coopManual = on;
@@ -1464,6 +1501,8 @@ bool flushTelemetry() {
   int code = postTelemetry(body, response);
 
   if (code == 200) {
+    LOGF("[http] terkirim seq %lu, jendela %lu ms\n", static_cast<unsigned long>(seq),
+         static_cast<unsigned long>(windowMs));
     handleResponse(response);
     resetWindow(now);
     saveSeqIfDue();

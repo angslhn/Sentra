@@ -685,6 +685,10 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 6. Kredensial firmware tidak ditulis di repositori; disimpan di file konfigurasi lokal
    yang tidak di-commit. **[P]**
 7. `DASHBOARD_SECRET_KEY` tidak boleh dicetak ke log serial pada firmware rilis. **[P]**
+8. Log Serial Monitor memakai format `[konteks] pesan` dan mencakup kejadian
+   penting: WiFi tersambung/terputus, NTP tersinkron, paket terkirim (`seq`,
+   `window_ms`), perintah dashboard, serta setiap perubahan status aktuator dan
+   sensor. Daftar konteks ada di `firmware/README.md` §4.3. **[P]**
 
 ---
 

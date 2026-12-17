@@ -496,7 +496,18 @@ uint8_t parseCommands(const String& body, Command* out, uint8_t max) {
 
 /** Menyambung ulang WiFi tanpa memblokir loop. */
 void ensureWifi() {
-  if (WiFi.status() == WL_CONNECTED) return;
+  static bool wasConnected = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!wasConnected) {
+      wasConnected = true;
+      LOGF("[wifi] tersambung, IP %s\n", WiFi.localIP().toString().c_str());
+    }
+    return;
+  }
+  if (wasConnected) {
+    wasConnected = false;
+    LOGF("[wifi] terputus, mencoba menyambung ulang\n");
+  }
   static uint32_t lastTryAt = 0;
   if (lastTryAt != 0 && millis() - lastTryAt < WIFI_RETRY_MS) return;
   lastTryAt = millis();
@@ -521,7 +532,15 @@ bool timeSynced() {
 
 /** Meminta sinkronisasi waktu NTP selama belum tersinkron. */
 void ensureTime() {
-  if (timeSynced()) return;
+  static bool wasSynced = false;
+  if (timeSynced()) {
+    if (!wasSynced) {
+      wasSynced = true;
+      LOGF("[waktu] NTP tersinkron (epoch %ld)\n", static_cast<long>(time(nullptr)));
+    }
+    return;
+  }
+  wasSynced = false;
   static uint32_t lastTryAt = 0;
   if (lastTryAt != 0 && millis() - lastTryAt < 5000) return;
   lastTryAt = millis();
@@ -701,6 +720,8 @@ void runTrafficLight() {
 
   // Fase kuning hanya 5 detik, lebih pendek dari SEND_INTERVAL_MS (10 detik).
   // Tanpa pengiriman segera, status kuning bisa terlewat di dashboard.
+  LOGF("[ryg] fase %s\n",
+       rygState == RYG_RED ? "merah" : (rygState == RYG_YELLOW ? "kuning" : "hijau"));
   flushTelemetry();
 }
 
@@ -973,6 +994,8 @@ bool flushTelemetry() {
   int code = postTelemetry(body, response);
 
   if (code == 200) {
+    LOGF("[http] terkirim seq %lu, jendela %lu ms\n", static_cast<unsigned long>(seq),
+         static_cast<unsigned long>(windowMs));
     handleResponse(response);
     resetWindow(now);
     saveSeqIfDue();

@@ -114,9 +114,10 @@ pada v1.0).
 2. **HC-SR04 ECHO mengeluarkan 5V.** Pada ESP32-S3 tambahkan pembagi tegangan
    (mis. 1 kΩ + 2 kΩ) sebelum masuk GPIO 6.
 3. **KY-026, KY-037, dan SW-420 punya dua jenis keluaran.** Firmware membaca
-   keluaran digital (DO). Bila modul memberi LOW saat mendeteksi, biarkan
-   `FLAME_ACTIVE_LOW`/`CLAP_ACTIVE_LOW` bernilai `true`. Untuk SW-420, atur
-   `VIBRATION_ACTIVE_LOW` sesuai modul (bawaan `false` = aktif HIGH).
+   keluaran digital (DO). Bawaan: `FLAME_ACTIVE_LOW = false` (aktif-HIGH, pin
+   memakai `INPUT_PULLUP`), `CLAP_ACTIVE_LOW = true` (aktif-LOW), dan
+   `VIBRATION_ACTIVE_LOW = false` (aktif-HIGH). Sesuaikan bila modul Bos
+   kebalikannya.
 4. **Lampu lalu lintas (RYG) adalah satu modul 5 V 8 mm** dengan 4 pin
    (`R`, `Y`, `G`, `GND`), bukan tiga LED terpisah dan tanpa pin VCC: `GND`
    modul ke GND board, `R`/`Y`/`G` ke GPIO 25/26/27. Resistor tambahan tidak
@@ -179,6 +180,22 @@ pada respons server dan tidak disimpan.
 ---
 
 ## 4. Langkah Flash
+
+### 4.0 Alternatif lewat `flash.bat` (Windows)
+
+Bila Arduino IDE gagal dengan pesan `'C:\Users\...' is not recognized` (path
+profil mengandung spasi), pakai skrip di folder `firmware/`:
+
+```bat
+firmware\flash.bat edit s3      rem buka config.h S3 di Notepad
+firmware\flash.bat s3           rem compile saja
+firmware\flash.bat s3 COM6      rem compile lalu upload ke COM6
+firmware\flash.bat devkit COM6  rem compile lalu upload DevKit V1
+```
+
+Skrip memetakan direktori data Arduino ke drive `X:`/`Y:` sementara (bebas
+spasi) lalu melepasnya setelah selesai. Pastikan Serial Monitor Arduino IDE
+ditutup sebelum upload agar port tidak sibuk.
 
 ### 4.1 ESP32-S3 (`dev_rumah`)
 

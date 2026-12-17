@@ -227,7 +227,7 @@ perubahan pin harus mengubah firmware juga.
 | Data suhu/kelembapan | DHT22 DATA      | 4    | `V0`,`V1` | Pull-up 10 kΩ ke 3V3        |
 | Trig jarak mobil     | HC-SR04         | 5    | `V4`    | Output 3,3 V aman             |
 | Echo jarak mobil     | HC-SR04         | 6    | `V4`    | Pakai pembagi 5V → 3,3 V      |
-| Deteksi api          | KY-026 DO       | 7    | `V5`    | Aktif-LOW (sesuaikan modul)   |
+| Deteksi api          | KY-026 DO       | 7    | `V5`    | Aktif-HIGH, INPUT_PULLUP      |
 | Pintu depan          | Servo SG90      | 8    | `V2`    | 5V dari catu eksternal        |
 | Gerbang garasi       | Servo SG90      | 9    | `V3`    | 5V dari catu eksternal        |
 | Buzzer alarm         | HW-508          | 10   | `V6`    | Transistor jika arus > 12 mA  |

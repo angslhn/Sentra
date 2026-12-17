@@ -100,7 +100,7 @@ const uint8_t COOP_LAMP_ACTIVE_LEVEL = HIGH;
 // true  = modul memberi level LOW saat kejadian terdeteksi
 // false = modul memberi level HIGH saat kejadian terdeteksi
 // ------------------------------------------------------------
-const bool FLAME_ACTIVE_LOW = true;
+const bool FLAME_ACTIVE_LOW = false; // modul KY-026 dipakai aktif-HIGH
 
 // ------------------------------------------------------------
 // 1.5 SUHU DAN KIPAS
@@ -949,7 +949,7 @@ void applyGarage() {
 void rumahBegin() {
   pinMode(PIN_TRIG, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
-  pinMode(PIN_FLAME, INPUT);
+  pinMode(PIN_FLAME, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);
   pinMode(PIN_ALARM_LED, OUTPUT);
   pinMode(PIN_FAN, OUTPUT);

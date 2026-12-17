@@ -125,8 +125,10 @@ Catatan per modul:
 3. **KY-026** dan **KY-037** memakai komparator LM393: `D0` hanya berubah saat
    melewati ambang potensiometer, `A0` selalu mengikuti intensitas. Polaritas `D0`
    berbeda antar clone — cek LED indikator di modul, lalu sesuaikan
-   `FLAME_ACTIVE_LOW` / `CLAP_ACTIVE_LOW`. Sebagian clone KY-026 hanya boleh
-   diberi 5 V; bila ragu, pakai 3,3 V dulu dan pastikan modul tidak panas.
+   `FLAME_ACTIVE_LOW` / `CLAP_ACTIVE_LOW`. Bawaan firmware: `FLAME_ACTIVE_LOW =
+   false` (aktif-HIGH) dengan `INPUT_PULLUP`, dan `CLAP_ACTIVE_LOW = true`
+   (aktif-LOW). Sebagian clone KY-026 hanya boleh diberi 5 V; bila ragu, pakai
+   3,3 V dulu dan pastikan modul tidak panas.
 4. **SW-420**: sumber menyebut `DO` HIGH saat bergetar, cocok dengan
    `VIBRATION_ACTIVE_LOW = false` di firmware. Bila modul Bos kebalikannya, ubah
    konstanta itu menjadi `true`.
@@ -269,8 +271,10 @@ Kerjakan berurutan; board belum disambungkan ke USB.
      tengah — 2 kΩ → GND. Jangan sambung `ECHO` langsung ke GPIO 6 (keluarannya 5 V).
 3. **KY-026 → GPIO 7**
    - `VCC` → akar 3V3, `GND` → akar GND, `DO` → GPIO 7, `AO` biarkan kosong.
-   - Umumnya `DO` bernilai LOW saat api terdeteksi (firmware `FLAME_ACTIVE_LOW =
-     true`). Potensiometer mengatur sensitivitas.
+   - Bawaan firmware `FLAME_ACTIVE_LOW = false` (aktif-HIGH) dengan `INPUT_PULLUP`,
+     jadi saat sensor belum tercolok atau idle statusnya `aman`. Bila modul Bos
+     memberi LOW saat ada api, ubah menjadi `true`. Potensiometer mengatur
+     sensitivitas.
 4. **Servo pintu → GPIO 8**
    - `SIG` (oranye/kuning) → GPIO 8.
    - `VCC` (merah) → rel 5 V **eksternal** (bukan pin 5V ESP32).

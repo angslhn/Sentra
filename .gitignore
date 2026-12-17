@@ -23,6 +23,8 @@ dist-ssr
 
 # Konfigurasi lokal firmware (berisi WiFi dan kredensial perangkat)
 firmware/**/config.h
+# Hasil build lokal firmware
+firmware/**/build/
 
 # Editor directories and files
 .vscode/*

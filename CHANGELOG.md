@@ -41,6 +41,16 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Skrip `firmware/flash.bat` ditambahkan untuk compile dan upload di Windows
+  tanpa terkena error path berspasi (`C:\Users\Aang Solihin`): direktori data
+  Arduino dipetakan sementara ke drive bebas spasi lalu dilepas lagi. Mendukung
+  `flash.bat s3 [COMx]`, `flash.bat devkit [COMx]`, dan `flash.bat edit s3`
+  untuk membuka `config.h`.
+- Alarm api pada `dev_rumah` (`ESP32-S3`) tidak lagi terpicu palsu saat sensor
+  KY-026 belum tercolok: `FLAME_ACTIVE_LOW` diubah menjadi `false` (aktif-HIGH)
+  dan pin GPIO 7 memakai `INPUT_PULLUP`, sehingga kondisi idle terbaca `aman`.
+  Dokumentasi `GUIDE.md`, `ARCHITECTURE.md`, dan `firmware/README.md` ikut
+  disesuaikan.
 - Log Serial Monitor dilengkapi di kedua sketch dengan format seragam
   `[konteks] pesan`: WiFi tersambung (dengan IP) dan terputus, NTP tersinkron,
   paket terkirim (`seq`, `window_ms`), fase lampu lalu lintas, serta setiap

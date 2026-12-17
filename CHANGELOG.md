@@ -54,7 +54,8 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   pergantian fase lampu lalu lintas. Sebelumnya fase kuning (5 detik) bisa
   terlewat karena jeda kirim rutin 10 detik, sehingga dashboard hanya melihat
   `red` lalu `green`. Konstanta `OVERRIDE_HOLD_MS` yang tidak terpakai di sketch
-  DevKit juga dihapus.
+  DevKit juga dihapus. `ARCHITECTURE.md` §8.1 dan §17 ikut menyebut pemicu kirim
+  segera untuk pergantian fase RYG.
 - Pembagian perangkat menjadi **dua** board agar sesuai dengan perangkat yang
   tersedia: ESP32-S3 memegang Rumah + Belakang, ESP32-DevKit V1 memegang Jalan +
   Umum. Sebelumnya dokumen merencanakan empat perangkat.

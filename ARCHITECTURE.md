@@ -369,6 +369,7 @@ telemetri karena berada pada board yang sama.
 | Agregasi         | Setiap 10 detik, nilai jendela diringkas                         |
 | Pengiriman       | Satu `POST /api/telemetry` berisi seluruh channel                |
 | Event kritis     | Alarm api, gempa, dan status penting dikirim **segera** tanpa menunggu 10 detik |
+| Ganti fase RYG   | Status `V0` dikirim **segera** tiap pergantian fase (fase kuning hanya 5 detik) |
 
 ### 8.2 Bentuk Payload
 
@@ -758,7 +759,7 @@ tidak di-commit; contohnya `config.h.example` di masing-masing folder.
 | Pemilihan board    | Ditentukan oleh folder sketch; tidak ada lagi `DEVICE_ROLE` |
 | Modul sektor       | Tiap sektor adalah blok fungsi `begin/sample/automate` di berkas yang sama |
 | Sampling           | 1 detik untuk sensor cepat, 2 detik untuk DHT22 dan FC-28   |
-| Pengiriman         | Satu POST tiap 10 detik, atau segera saat event kritis      |
+| Pengiriman         | Satu POST tiap 10 detik, atau segera saat event kritis dan ganti fase RYG |
 | Perintah           | Dibaca dari respons POST, dieksekusi, di-ack pada paket berikutnya |
 | `seq`              | Disimpan ke NVS tiap 30 paket, ditambah lonjakan 40 saat boot agar tidak duplikat |
 | Koneksi TLS        | `WiFiClientSecure`; mode tanpa verifikasi sertifikat hanya untuk demo |

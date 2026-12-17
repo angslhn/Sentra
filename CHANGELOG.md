@@ -45,6 +45,16 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   **satu modul 5 V 8 mm** berisi tiga LED (merah, kuning, hijau), bukan tiga LED
   terpisah. Resistor 220 Ω per LED tidak lagi dicantumkan karena modul sudah
   memuat resistor internal, dan tabel §16 `ARCHITECTURE.md` yang rusak diperbaiki.
+- `GUIDE.md` §0.2 diperluas menjadi tabel arti label pin (daya, sinyal, terminal
+  beban relay) lengkap dengan daftar label yang mudah tertukar (`G` Ground vs
+  Green, `D0` digital output vs GPIO0, `NC` modul vs relay, `VIN` vs `IN`), dan
+  ditambah §0.3 berisi pinout tiap modul yang dipakai beserta polaritas
+  keluarannya. Subbagian setelahnya bergeser menjadi §0.4 dan §0.5.
+- Firmware `dev_jalan` (DevKit V1) mengirim telemetri segera setelah tiap
+  pergantian fase lampu lalu lintas. Sebelumnya fase kuning (5 detik) bisa
+  terlewat karena jeda kirim rutin 10 detik, sehingga dashboard hanya melihat
+  `red` lalu `green`. Konstanta `OVERRIDE_HOLD_MS` yang tidak terpakai di sketch
+  DevKit juga dihapus.
 - Pembagian perangkat menjadi **dua** board agar sesuai dengan perangkat yang
   tersedia: ESP32-S3 memegang Rumah + Belakang, ESP32-DevKit V1 memegang Jalan +
   Umum. Sebelumnya dokumen merencanakan empat perangkat.

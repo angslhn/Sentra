@@ -56,7 +56,6 @@
 // ------------------------------------------------------------
 const uint32_t SAMPLE_FAST_MS = 1000;    // sensor tepuk dan getaran
 const uint32_t SEND_INTERVAL_MS = 10000; // jeda antar paket telemetri
-const uint32_t OVERRIDE_HOLD_MS = 3600000UL; // override dashboard: 1 jam
 const uint32_t SEQ_SAVE_EVERY = 30;      // simpan seq ke NVS tiap 30 paket
 const uint32_t SEQ_BOOT_GAP = 40;        // lompatan seq saat boot
 const uint32_t MIN_SEND_GAP_MS = 500;    // jeda minimum antar percobaan POST
@@ -76,8 +75,10 @@ const uint8_t BARRIER_OPEN_DEG = 90;  // palang membuka jalan
 // ------------------------------------------------------------
 // 1.3 LAMPU LALU LINTAS
 // ------------------------------------------------------------
-// Satu modul 5 V 8 mm berisi tiga LED (merah/kuning/hijau), bukan tiga LED
-// terpisah. Modul common-cathode aktif-HIGH; ubah ke LOW bila modul common-anode.
+// Satu modul 5 V 8 mm dengan 4 pin: R, Y, G, GND (common-cathode, tanpa VCC),
+// bukan tiga LED terpisah. Pin R/Y/G dihubungkan ke GPIO 25/26/27 dan GND modul
+// ke GND board, jadi modul menyala aktif-HIGH. Ubah ke LOW bila memakai modul
+// common-anode (yang punya pin VCC).
 const uint32_t RYG_RED_MS = 15000;    // lama fase merah
 const uint32_t RYG_YELLOW_MS = 5000;  // lama fase kuning
 const uint32_t RYG_GREEN_MS = 15000;  // lama fase hijau
@@ -671,7 +672,7 @@ uint32_t lastClapAt = 0;
 uint32_t lastBarrierAt = 0;
 uint32_t jalanLastFast = 0;
 
-/** Menulis ketiga LED sesuai fase aktif dan memperbarui channel status. */
+/** Menulis pin R/Y/G modul sesuai fase aktif dan memperbarui channel status. */
 void applyTrafficLight() {
   writeOutput(PIN_RED, RYG_RED_ACTIVE_LEVEL, rygState == RYG_RED);
   writeOutput(PIN_YELLOW, RYG_YELLOW_ACTIVE_LEVEL, rygState == RYG_YELLOW);
@@ -697,6 +698,10 @@ void runTrafficLight() {
     rygState = RYG_RED;
   }
   applyTrafficLight();
+
+  // Fase kuning hanya 5 detik, lebih pendek dari SEND_INTERVAL_MS (10 detik).
+  // Tanpa pengiriman segera, status kuning bisa terlewat di dashboard.
+  flushTelemetry();
 }
 
 /** Membuka palang pintu. */

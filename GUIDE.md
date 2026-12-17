@@ -33,20 +33,62 @@ Referensi lain: `ARCHITECTURE.md` §5–§7 dan `firmware/README.md`.
   pompa).
 - Sumber listrik board: USB dari laptop/charger.
 
-### 0.2 Membaca pin sensor 4 kaki (`A`, `B`, `C`, `D`)
+### 0.2 Membaca label pin — jangan menebak dari posisi
 
-Modul 4 pin dari produsen berbeda bisa berbeda urutan pin. **Jangan menebak dari
-posisi** — baca tulisan di PCB dekat pin:
+Modul dari produsen berbeda bisa berbeda urutan pin. **Jangan menebak dari posisi** —
+baca tulisan di PCB dekat pin. Banyak label mirip tetapi artinya berbeda.
 
-| Label yang mungkin muncul                | Arti                       | Sambungkan ke                         |
-| ---------------------------------------- | -------------------------- | ------------------------------------- |
-| `VCC`, `V+`, `+`, `VIN`, `3V3`/`5V`      | Catu positif modul         | Rel `3V3` atau `5V` (lihat langkah zona) |
-| `GND`, `G`, `-`                          | Ground                     | Rel `GND`                             |
-| `DO`, `D0`, `D`, `OUT` (keluaran digital)| Nilai digital on/off       | GPIO sesuai zona bila dipakai         |
-| `AO`, `A0` (keluaran analog)             | Nilai analog               | Hanya FC-28 yang memakai (GPIO 1)     |
-| `DATA`, `OUT`, `S` (data)                | Sinyal data (mis. DHT22)   | GPIO sesuai zona                      |
-| `TRIG`, `ECHO`                           | Pemicu & gema (HC-SR04)    | GPIO 5 dan GPIO 6 (ECHO lewat pembagi)|
-| `NC`                                     | Tidak tersambung di dalam  | Biarkan kosong                        |
+**Daya (power)**
+
+| Label                                     | Arti                                                  | Sambungkan ke / catatan                                            |
+| ----------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| `VCC`, `VDD`, `V+`, `+`, `3V3`, `5V`      | Catu positif modul                                    | Rel `3V3` atau `5V` (lihat langkah zona)                           |
+| `VIN`                                     | Tegangan input utama **papan mikrokontroler** (sebelum regulator) | Bukan pin catu modul. Jangan diberi 5 V eksternal saat USB terpasang (§0.4) |
+| `GND`, `VSS`, `-`                         | Ground / kutub negatif (0 V)                          | Rel `GND`; wajib tersambung bersama semua komponen                 |
+| `JD-VCC` (khusus modul relay)             | Catu kumparan relay, terpisah dari sisi logika        | Pada modul ber-jumper `JD-VCC`–`VCC`, biarkan jumper terpasang dan beri 5 V di `VCC` |
+
+**Sinyal**
+
+| Label                                     | Arti                                                  | Sambungkan ke / catatan                                            |
+| ----------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------ |
+| `IN`, `IN1`, `IN2`, …                     | Masukan perintah ke modul aktuator (relay/driver)     | GPIO sesuai zona                                                   |
+| `DO`, `D0`, `OUT`, `S`                    | Keluaran digital sensor (HIGH/LOW)                    | GPIO sesuai zona. **`D0` di sini DO, bukan GPIO0**                 |
+| `AO`, `A0`                                | Keluaran analog sensor (tegangan halus)               | Hanya FC-28 yang memakai (GPIO 1, ADC1)                            |
+| `DATA`, `DQ`, `OUT`, `S`                  | Jalur data satu kabel (mis. DHT22)                    | GPIO sesuai zona                                                   |
+| `TRIG`, `ECHO`                            | Pemicu & gema HC-SR04                                 | GPIO 5 dan GPIO 6 (ECHO lewat pembagi)                             |
+| `SIG`, `S`                                | Sinyal PWM servo/driver                               | GPIO sesuai zona                                                   |
+| `EN`, `RST`                               | Enable / reset chip                                   | Biarkan kosong                                                     |
+| `INT`                                     | Pemicu interrupt dari sensor                          | Tidak dipakai firmware; biarkan kosong                             |
+| `SDA`, `SCL`                              | Komunikasi I2C                                        | Tidak dipakai proyek ini                                           |
+| `TX`, `RX`                                | Komunikasi UART serial                                | Tidak dipakai proyek ini (`TX0`/`RX0` dipakai USB)                 |
+| `MOSI`, `MISO`, `SCK`, `CS`/`SS`          | Komunikasi SPI                                        | Tidak dipakai proyek ini                                           |
+| `PWM`, `~`                                | Pin/keluaran ber-PWM                                  | Servo memakai LEDC di GPIO sesuai zona                             |
+| `R`, `Y`, `G` (khusus modul RYG)          | Merah, kuning, hijau                                  | GPIO 25/26/27 — **`G` di sini Green, bukan Ground**                |
+| `NC`                                      | Tidak tersambung di dalam modul sensor                | Biarkan kosong                                                     |
+
+**Terminal beban modul relay 5 V (baut biru/hijau)**
+
+| Label | Arti                                                | Sambungkan ke                  |
+| ----- | --------------------------------------------------- | ------------------------------ |
+| `COM` | Common — jalur utama/tengah                         | Positif catu 5 V eksternal     |
+| `NO`  | Normally Open — tersambung saat relay aktif         | Positif pompa                  |
+| `NC`  | Normally Closed — tersambung saat relay mati        | Tidak dipakai                  |
+
+**Jangan tertukar**
+
+1. `G` di modul sensor umumnya **Ground**, tetapi di modul RYG `G` berarti
+   **Green** (hijau); ground modul RYG ditulis `GND`.
+2. `DO`/`D0` di modul sensor = digital output, sedangkan `D0`, `D1`, `D23` di
+   silkscreen papan ESP32 = nomor GPIO (`GPIO0`, `GPIO1`, `GPIO23`). Dokumen ini
+   selalu memakai nomor GPIO, bukan label `Dn`.
+3. `NC` di modul sensor = tidak tersambung, tetapi `NC` di terminal relay =
+   Normally Closed.
+4. `IN` = masukan sinyal, bukan catu daya; `VIN` = masukan daya papan, bukan pin
+   sinyal.
+5. `S` berarti *Signal* — isinya mengikuti modulnya (digital output, data, atau
+   PWM).
+6. `VCC`/`V+`/`+` = positif, `GND`/`VSS`/`-` = negatif. Salah tukar dapat merusak
+   modul.
 
 Aturan aman:
 
@@ -56,7 +98,53 @@ Aturan aman:
 3. Kerjakan wiring saat board **tidak** tersambung USB/catu daya.
 4. Salah tukar `VCC`/`GND` dapat merusak modul.
 
-### 0.3 Pola catu daya "akar"
+### 0.3 Pinout modul yang dipakai
+
+Hasil penelusuran datasheet/penjual untuk tiap modul di proyek ini. **Urutan pin
+fisik bisa berbeda antar batch** — yang penting nama labelnya, bukan posisinya.
+
+| Modul | Jumlah pin | Label pin (arti) | Keluaran saat mendeteksi |
+| ----- | ---------- | ---------------- | ------------------------ |
+| **DHT22 / AM2302** (telanjang) | 4 | 1 `VCC`, 2 `DATA`, 3 `NC`, 4 `GND` | — (data digital) |
+| **DHT22 modul** | 3 | `VCC`/`+`, `OUT`, `GND`/`−` | — (pull-up 10 kΩ sudah ada di modul) |
+| **HC-SR04** | 4 | `VCC`, `TRIG`, `ECHO`, `GND` | — (`ECHO` keluaran 5 V) |
+| **KY-026** (api) | 4 | `A0` (analog), `G` (ground), `+`/`VCC`, `D0` (digital) | `DO` **LOW** saat ada api (mayoritas clone) |
+| **KY-037** (suara) | 4 | `A0`, `G`, `+`/`VCC`, `D0` | `DO` berubah saat suara melewati ambang (polaritas beda antar clone) |
+| **SW-420** (getaran) | 3 | `DO`, `GND`, `VCC` | `DO` **HIGH** saat bergetar |
+| **FC-28 / YL-69** (tanah) | 4 | `VCC`, `GND`, `DO`, `AO` | `DO` HIGH saat kering; `AO` tinggi saat kering, rendah saat basah |
+| **HW-508** (buzzer) | 3 | versi **aktif**: `VCC`, `GND`, `I/O`; versi **pasif** (KY-006): `S`, tengah `NC`, `−` | — |
+| **Relay 1 kanal 5 V** | kontrol 3 + beban 3 | kontrol `VCC`, `GND`, `IN` (+ jumper `JD-VCC`); beban `NO`, `COM`, `NC` | `IN` **LOW** = relay aktif |
+| **Modul RYG 8 mm** | 4 | `GND`, `R`, `Y`, `G` | masukan **HIGH** = LED menyala |
+
+Catatan per modul:
+
+1. **DHT22 telanjang** butuh pull-up 10 kΩ antara `DATA` dan `VCC`; versi modul
+   3 pin sudah memuatnya. Pin 3 `NC` dibiarkan kosong.
+2. **HC-SR04** bekerja di 5 V; `ECHO` mengeluarkan 5 V sehingga wajib lewat pembagi
+   tegangan sebelum masuk GPIO ESP32 (lihat Zona Rumah).
+3. **KY-026** dan **KY-037** memakai komparator LM393: `D0` hanya berubah saat
+   melewati ambang potensiometer, `A0` selalu mengikuti intensitas. Polaritas `D0`
+   berbeda antar clone — cek LED indikator di modul, lalu sesuaikan
+   `FLAME_ACTIVE_LOW` / `CLAP_ACTIVE_LOW`. Sebagian clone KY-026 hanya boleh
+   diberi 5 V; bila ragu, pakai 3,3 V dulu dan pastikan modul tidak panas.
+4. **SW-420**: sumber menyebut `DO` HIGH saat bergetar, cocok dengan
+   `VIBRATION_ACTIVE_LOW = false` di firmware. Bila modul Bos kebalikannya, ubah
+   konstanta itu menjadi `true`.
+5. **FC-28**: firmware membaca `AO` (GPIO 1, ADC1); `DO` tidak dipakai. Beri catu
+   3,3 V agar `AO` tidak melebihi batas ADC ESP32.
+6. **HW-508** dijual dalam dua jenis: **aktif** (3 pin `VCC`/`GND`/`I/O`, berbunyi
+   dengan level statis) dan **pasif** (3 pin `S`, tengah `NC`, `−`, butuh sinyal
+   kotak seperti `tone()`). Firmware saat ini menulis buzzer sebagai level statis,
+   jadi hanya versi **aktif** yang berbunyi penuh; versi pasif hanya berbunyi
+   "klik". Pastikan jenis modul sebelum memesan.
+7. **Relay**: jumper `JD-VCC`–`VCC` dibiarkan terpasang dan modul diberi 5 V di
+   `VCC`. Mayoritas modul relay ber-opto aktif-LOW, sedangkan bawaan firmware
+   `PUMP_ACTIVE_LEVEL = HIGH` — ubah ke `LOW` bila pompa justru menyala saat
+   seharusnya mati. Sisi beban memakai `COM` dan `NO`, `NC` dibiarkan kosong.
+8. **Modul RYG**: 4 pin `GND`/`R`/`Y`/`G`, common-cathode, resistor pembatas sudah
+   ada di modul, dan bekerja pada 3,3 V (sedikit lebih redup). Tidak ada pin VCC.
+
+### 0.4 Pola catu daya "akar"
 
 Semua pin `VCC` komponen tersambung **paralel** ke satu rel, jadi cukup satu pin
 board per rel. Kabel dari pin board menuju satu titik kumpul (terminal/akar), lalu
@@ -101,7 +189,7 @@ Hal wajib diperhatikan:
 - Bila komponen nyala saat seharusnya mati (relay/buzzer/sensor), ubah konstanta
   `*_ACTIVE_LEVEL`/`*_ACTIVE_LOW` di Bagian 1 — bukan tukar kabel atau channel.
 
-### 0.4 Channel `Vn` di dashboard — aturan umum
+### 0.5 Channel `Vn` di dashboard — aturan umum
 
 1. Jalankan backend (`sentra-api`, port 3000) dan dashboard (`npm run dev`, 5173),
    lalu masuk.
@@ -158,7 +246,7 @@ dengan Zona Belakang.
 | KY-026                | `VCC`→3V3, `GND`→GND, `DO`; `AO` kosong        | 7             | `V5`    |
 | Servo pintu           | `SIG`; `VCC`→5V eksternal; `GND`→GND           | 8             | `V2`    |
 | Servo garasi          | `SIG`; `VCC`→5V eksternal; `GND`→GND           | 9             | `V3`    |
-| HW-508 buzzer         | `VCC`→5V, `GND`→GND, `I/O`                     | 10            | `V6`    |
+| HW-508 buzzer         | `VCC`→5V, `GND`→GND, `I/O` (versi aktif; lihat §0.3) | 10            | `V6`    |
 | LED alarm merah       | anoda via 220 Ω; katoda→GND                    | 11            | `V7`    |
 | Driver kipas          | `SIG`; daya motor dari catu terpisah; GND bersama | 12         | `V8`    |
 | LED lampu putih       | anoda via 220 Ω; katoda→GND                    | 13, 14, 47, 39, 40, 41 | `V9`–`V14` |
@@ -191,8 +279,11 @@ Kerjakan berurutan; board belum disambungkan ke USB.
    - Sama seperti servo pintu, `SIG` → GPIO 9, `VCC` → 5 V eksternal, `GND` → GND.
    - Pasang kapasitor 470–1000 µF di rel 5 V dekat kedua servo.
 6. **HW-508 buzzer → GPIO 10**
-   - `VCC` → akar 5V, `GND` → akar GND, `I/O` (kadang `S`) → GPIO 10.
+   - Versi aktif (3 pin): `VCC` → akar 5V, `GND` → akar GND, `I/O` (kadang `S`) → GPIO 10.
    - `I/O` adalah masukan modul, jadi sinyal 3,3 V dari GPIO aman.
+   - Versi pasif (pin `S`, tengah `NC`, `−`): hanya butuh `S` → GPIO 10 dan `−` → GND,
+     tetapi firmware menulis buzzer sebagai level statis sehingga bunyinya hanya
+     "klik". Lihat §0.3 catatan 6.
 7. **LED alarm merah → GPIO 11**
    - Kaki panjang (anoda) → resistor 220 Ω → GPIO 11; kaki pendek (katoda) → GND.
 8. **Driver kipas → GPIO 12**
@@ -311,9 +402,9 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
 | ------------------- | --------------------------------------------- | ---------- | ------- |
 | Servo palang        | `SIG`; `VCC`→5V eksternal; `GND`→GND          | 13         | `V1`    |
 | KY-037              | `VCC`→3V3, `GND`→GND, `DO`; `AO` kosong       | 34         | `V2`    |
-| Modul RYG — merah   | masukan `R`; `VCC`→5V; `GND` bersama          | 25         | `V0`    |
-| Modul RYG — kuning  | masukan `Y`; `VCC`→5V; `GND` bersama          | 26         | `V0`    |
-| Modul RYG — hijau   | masukan `G`; `VCC`→5V; `GND` bersama          | 27         | `V0`    |
+| Modul RYG — `R`      | pin `R`; `GND` modul→GND board                | 25         | `V0`    |
+| Modul RYG — `Y`      | pin `Y`; `GND` modul→GND board                | 26         | `V0`    |
+| Modul RYG — `G`      | pin `G`; `GND` modul→GND board                | 27         | `V0`    |
 
 ### 3.2 Langkah pemasangan
 
@@ -329,11 +420,13 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
 3. **Modul lampu lalu lintas 5 V 8 mm (RYG)**
    - Modul ini satu papan berisi tiga LED 8 mm (merah, kuning, hijau), bukan
      tiga LED terpisah.
-   - `VCC` modul → pin 5 V board (atau rel 5 V yang sama dengan servo), `GND` →
-     GND bersama.
-   - Masukan merah → GPIO 25, kuning → GPIO 26, hijau → GPIO 27.
-   - Resistor 220 Ω tidak diperlukan karena sudah ada di modul. Bila modul
-     bertipe common-anode (aktif-LOW), ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`.
+   - Modul hanya punya **4 pin: `R`, `Y`, `G`, `GND`** (common-cathode). Tidak
+     ada pin VCC, jadi tidak ada kabel 5 V ke modul.
+   - `GND` modul → GND board (titik temu GND yang sama dengan servo).
+   - `R` → GPIO 25, `Y` → GPIO 26, `G` → GPIO 27.
+   - Resistor 220 Ω tidak diperlukan karena sudah ada di modul. Bila nanti
+     memakai modul common-anode (yang punya VCC), ubah `RYG_*_ACTIVE_LEVEL`
+     menjadi `LOW`.
 4. Cek ulang jalur (ingat: GPIO 6–11 pada DevKit V1 tidak boleh dipakai), nyalakan
    board, flash firmware DevKit.
 

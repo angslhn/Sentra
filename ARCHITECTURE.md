@@ -187,8 +187,10 @@ relay) dan dioda flyback. GPIO ESP32 tidak boleh menyalakan motor secara langsun
 
 Catatan: "Lampu RYG" adalah **satu modul lampu lalu lintas 5 V dengan tiga LED
 8 mm** (merah, kuning, hijau) dalam satu papan, bukan tiga LED terpisah. Modul
-diberi VCC 5 V dan GND bersama; resistor 220 Ω tidak diperlukan karena modul
-sudah memuat resistor internal.
+hanya punya **4 pin: `R`, `Y`, `G`, dan `GND`** (common-cathode) — tidak ada pin
+VCC, sehingga tidak ada kabel 5 V ke modul. Pin `GND` modul disatukan ke GND
+ESP32, sedangkan `R`/`Y`/`G` dihubungkan ke GPIO 25/26/27. Resistor 220 Ω tidak
+diperlukan karena modul sudah memuat resistor internal.
 
 ### 5.4 Sektor Umum **[R]**
 
@@ -271,10 +273,10 @@ Jumlah pin terpakai: 15 (3 input: GPIO 4, 6, 7; 12 output: GPIO 5, 8–14, 39–
 | Fungsi             | Komponen   | GPIO | Channel | Catatan                |
 | ------------------ | ---------- | ---- | ------- | ---------------------- |
 | Servo palang pintu | Servo SG90 | 13   | `V1`    | 5V eksternal           |
-| Sensor tepuk       | KY-037 DO  | 34   | `V2`    | Input-only; aktif-LOW  |
-| Modul RYG — merah  | Modul 5 V 8 mm | 25 | `V0` | Masukan modul; VCC 5 V |
-| Modul RYG — kuning | Modul 5 V 8 mm | 26 | `V0` | Masukan modul; VCC 5 V |
-| Modul RYG — hijau  | Modul 5 V 8 mm | 27 | `V0` | Masukan modul; VCC 5 V |
+| Sensor tepuk       | KY-037 DO  | 34   | `V2`    | Input-only; aktif-LOW (cek modul) |
+| Modul RYG — `R` | Modul 5 V 8 mm | 25 | `V0` | Pin `R` modul; GND modul ke GND board |
+| Modul RYG — `Y` | Modul 5 V 8 mm | 26 | `V0` | Pin `Y` modul; GND modul ke GND board |
+| Modul RYG — `G` | Modul 5 V 8 mm | 27 | `V0` | Pin `G` modul; GND modul ke GND board |
 
 ### 6.7 ESP32-DevKit V1 — Sektor Umum
 
@@ -291,10 +293,12 @@ Jumlah pin terpakai pada `dev_jalan`: 6 (2 input: GPIO 34, 35; 4 output: GPIO 13
   Menarik arus servo dari pin 3V3/5V board menyebabkan reset acak. **[P]**
 - LED putih 6 buah: gunakan resistor 220 Ω per LED, atau modul relay jika LED
   bertegangan rumah. **[P]**
-- Modul lampu lalu lintas 5 V 8 mm: `VCC` ke rel 5 V dan `GND` bersama; resistor
-  tidak diperlukan karena sudah ada di modul. Arus kecil (hanya satu LED menyala,
-  ±20 mA), jadi pin `5V` board cukup. Untuk modul common-anode (aktif-LOW),
-  ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`. **[P]**
+- Modul lampu lalu lintas 5 V 8 mm hanya punya 4 pin (`R`, `Y`, `G`, `GND`) dan
+  **tidak punya pin VCC**. `GND` modul disatukan ke GND board, sedangkan `R`, `Y`,
+  `G` dihubungkan langsung ke GPIO 25, 26, 27. Resistor tidak diperlukan karena
+  sudah ada di modul; arus kecil (hanya satu LED menyala) sehingga GPIO 3,3 V
+  cukup. Untuk modul common-anode (pin VCC + R/Y/G), ubah `RYG_*_ACTIVE_LEVEL`
+  menjadi `LOW`. **[P]**
 - Modul relay aktif-LOW perlu diperhatikan saat boot agar tidak "menyala sesaat". **[P]**
 
 ---
@@ -584,12 +588,15 @@ pada siang hari.
 | Hijau  | 15 detik **[R]** |
 
 Perangkat kerasnya satu **modul lampu lalu lintas 5 V dengan tiga LED 8 mm**
-dalam satu papan (bukan tiga LED terpisah); firmware menganggap masukannya
-aktif-HIGH (modul common-cathode). Untuk modul common-anode, ubah
-`RYG_*_ACTIVE_LEVEL` menjadi `LOW`. **[P]**
+dalam satu papan (bukan tiga LED terpisah) dengan 4 pin: `R`, `Y`, `G`, `GND`
+(common-cathode, tanpa pin VCC). Firmware menganggap masukannya aktif-HIGH. Untuk
+modul common-anode (yang punya VCC), ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`. **[P]**
 
 Siklus berulang otomatis; status `V0` (`red`/`yellow`/`green`) dilaporkan setiap
-pergantian fase. Dashboard hanya memantau, tidak mengontrol fase. **[P]**
+pergantian fase. Karena fase kuning hanya 5 detik (lebih pendek dari jeda kirim
+10 detik), firmware mengirim paket segera setelah tiap pergantian fase agar
+`yellow` tidak terlewat di dashboard. Dashboard hanya memantau, tidak mengontrol
+fase. **[P]**
 
 ### 10.11 Palang Pintu Kompleks
 

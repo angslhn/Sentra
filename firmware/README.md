@@ -33,6 +33,8 @@ Isi folder:
 3. Setiap **10 detik** firmware mengirim **satu** `POST /api/telemetry` berisi semua
    channel perangkat itu.
 4. Kejadian kritis (api, tepukan, getaran) dikirim **segera** tanpa menunggu 10 detik.
+   Pergantian fase lampu lalu lintas juga dikirim segera karena fase kuning hanya
+   5 detik.
 5. Respons POST berisi `commands`; firmware mengeksekusi lalu mengirim `acks` pada
    paket berikutnya.
 6. Semua otomasi berjalan di perangkat, jadi WiFi/server mati tidak mematikan
@@ -61,6 +63,10 @@ perlu dilakukan di server.
 ---
 
 ## 2. Wiring
+
+Label pin tiap modul (DHT22, HC-SR04, KY-026, KY-037, SW-420, FC-28, HW-508,
+relay, modul RYG) beserta polaritas keluarannya dirangkum di `GUIDE.md` §0.2
+(arti label) dan §0.3 (pinout per modul).
 
 ### 2.1 ESP32-S3 (`dev_rumah`) — Rumah + Belakang
 
@@ -96,9 +102,9 @@ pada v1.0).
 | ------------------ | ---------- | ---- | ---------- |
 | Servo palang       | Servo SG90 | 13   | `V1`       |
 | Sensor tepuk       | KY-037 DO  | 34   | `V2`       |
-| Modul RYG — merah  | Modul 5 V 8 mm | 25 | `V0`   |
-| Modul RYG — kuning | Modul 5 V 8 mm | 26 | `V0`   |
-| Modul RYG — hijau  | Modul 5 V 8 mm | 27 | `V0`   |
+| Modul RYG — `R`    | Modul 5 V 8 mm | 25 | `V0`   |
+| Modul RYG — `Y`    | Modul 5 V 8 mm | 26 | `V0`   |
+| Modul RYG — `G`    | Modul 5 V 8 mm | 27 | `V0`   |
 | Getaran gempa      | SW-420 DO  | 35   | `V3`, `V4` |
 
 ### 2.3 Hal yang mudah salah
@@ -111,10 +117,11 @@ pada v1.0).
    keluaran digital (DO). Bila modul memberi LOW saat mendeteksi, biarkan
    `FLAME_ACTIVE_LOW`/`CLAP_ACTIVE_LOW` bernilai `true`. Untuk SW-420, atur
    `VIBRATION_ACTIVE_LOW` sesuai modul (bawaan `false` = aktif HIGH).
-4. **Lampu lalu lintas (RYG) adalah satu modul 5 V 8 mm**, bukan tiga LED
-   terpisah: `VCC` ke 5 V, `GND` bersama, dan masukan R/Y/G ke GPIO 25/26/27.
-   Resistor tambahan tidak diperlukan. Bila modul common-anode (aktif-LOW),
-   ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`.
+4. **Lampu lalu lintas (RYG) adalah satu modul 5 V 8 mm** dengan 4 pin
+   (`R`, `Y`, `G`, `GND`), bukan tiga LED terpisah dan tanpa pin VCC: `GND`
+   modul ke GND board, `R`/`Y`/`G` ke GPIO 25/26/27. Resistor tambahan tidak
+   diperlukan. Bila modul common-anode (punya VCC, aktif-LOW), ubah
+   `RYG_*_ACTIVE_LEVEL` menjadi `LOW`.
 5. **Relai aktif-LOW**: ubah konstanta `*_ACTIVE_LEVEL` yang bersangkutan di
    Bagian 1, mis. `PUMP_ACTIVE_LEVEL` menjadi `LOW`.
 6. **GPIO 6–11 pada DevKit V1 tidak boleh dipakai** (flash internal). Firmware
@@ -270,7 +277,7 @@ tanpa menyentuh server.
 
 | Bagian         | Nilai bawaan                                                     |
 | -------------- | ---------------------------------------------------------------- |
-| Lalu lintas    | merah 15 detik, kuning 5 detik, hijau 15 detik                    |
+| Lalu lintas    | merah 15 detik, kuning 5 detik, hijau 15 detik; paket dikirim segera tiap ganti fase |
 | Palang pintu   | tertutup 0°, terbuka 90°                                         |
 | Tutup otomatis | 10 detik setelah terbuka                                         |
 | Override palang| 60 detik setelah dibuka dari dashboard                           |

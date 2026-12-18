@@ -6,6 +6,7 @@ import {
   CloseIcon,
   HistoryIcon,
   MicIcon,
+  TrashIcon,
 } from '@/components/element/Icons'
 import Alert from '@/components/ui/Alert'
 import Button from '@/components/ui/Button'
@@ -16,6 +17,7 @@ import { useSpeechRecognition } from '@/hooks/useSpeechRecognition'
 import * as ChatApi from '@/services/chat'
 
 import ChatActionCard from './ChatActionCard'
+import ConfirmDialog from './ConfirmDialog'
 
 import type { FormEvent, KeyboardEvent, ReactElement } from 'react'
 import type { ChatConversation, ChatMessage } from '@/@types/api'
@@ -80,8 +82,8 @@ const ChatMessageRow = ({
 }
 
 /**
- * Widget chatbot suara global: input suara Web Speech API dengan cadangan
- * teks, riwayat percakapan, serta konfirmasi eksplisit sebelum aksi aktuator
+ * Widget asisten global: input suara Web Speech API dengan cadangan teks,
+ * riwayat percakapan, serta konfirmasi eksplisit sebelum aksi aktuator
  * dikirim ke perangkat.
  */
 const ChatWidget = (): ReactElement => {
@@ -96,6 +98,8 @@ const ChatWidget = (): ReactElement => {
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [sending, setSending] = useState(false)
   const [resolvingMessageId, setResolvingMessageId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ChatConversation | 'all' | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const scrollAnchorRef = useRef<HTMLDivElement | null>(null)
@@ -216,6 +220,54 @@ const ChatWidget = (): ReactElement => {
       setError(toErrorMessage(err, 'Tidak dapat memuat percakapan.'))
     } finally {
       setLoadingMessages(false)
+    }
+  }
+
+  const handleRequestDelete = (target: ChatConversation | 'all'): void => {
+    setError(null)
+    setNotice(null)
+    setDeleteTarget(target)
+  }
+
+  const handleCancelDelete = (): void => {
+    if (deleting) return
+    setDeleteTarget(null)
+  }
+
+  const handleConfirmDelete = async (): Promise<void> => {
+    if (deleteTarget === null || deleting) return
+
+    setDeleting(true)
+    setError(null)
+    setNotice(null)
+
+    try {
+      if (deleteTarget === 'all') {
+        await ChatApi.deleteAllConversations()
+        setConversations([])
+        setConversationId(null)
+        setMessages([])
+        setNotice('Semua riwayat percakapan berhasil dihapus.')
+      } else {
+        const targetId = deleteTarget.id
+
+        await ChatApi.deleteConversation(targetId)
+        setConversations((current: ChatConversation[]): ChatConversation[] =>
+          current.filter((item: ChatConversation): boolean => item.id !== targetId),
+        )
+
+        if (conversationId === targetId) {
+          setConversationId(null)
+          setMessages([])
+        }
+
+        setNotice('Percakapan berhasil dihapus.')
+      }
+    } catch (err: unknown) {
+      setError(toErrorMessage(err, 'Gagal menghapus riwayat percakapan.'))
+    } finally {
+      setDeleting(false)
+      setDeleteTarget(null)
     }
   }
 
@@ -341,7 +393,7 @@ const ChatWidget = (): ReactElement => {
       <button
         type="button"
         className="chat-fab"
-        aria-label={open ? 'Tutup asisten suara' : 'Buka asisten suara'}
+        aria-label={open ? 'Tutup asisten' : 'Buka asisten'}
         aria-expanded={open}
         onClick={toggleOpen}
       >
@@ -349,7 +401,7 @@ const ChatWidget = (): ReactElement => {
       </button>
 
       {open && (
-        <section className="chat-panel" role="dialog" aria-label="Asisten Suara Sentra">
+        <section className="chat-panel" role="dialog" aria-label="Asisten Sentra">
           <header className="chat-header">
             <div className="chat-title">
               {view === 'history' ? (
@@ -373,7 +425,7 @@ const ChatWidget = (): ReactElement => {
                     <MicIcon />
                   </span>
                   <div>
-                    <strong>Asisten Suara</strong>
+                    <strong>Asisten</strong>
                     <small>Tanya atau kendalikan perangkat</small>
                   </div>
                 </>
@@ -400,6 +452,16 @@ const ChatWidget = (): ReactElement => {
                     Baru
                   </Button>
                 </>
+              )}
+              {view === 'history' && conversations.length > 0 && !loadingHistory && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={(): void => handleRequestDelete('all')}
+                  disabled={deleting || loadingMessages || sending}
+                >
+                  Hapus semua
+                </Button>
               )}
               <Button
                 variant="ghost"
@@ -488,7 +550,7 @@ const ChatWidget = (): ReactElement => {
                     rows={1}
                     placeholder={listening ? 'Sedang mendengarkan…' : 'Tulis pesan…'}
                     disabled={sending}
-                    aria-label="Pesan untuk asisten suara"
+                    aria-label="Pesan untuk asisten"
                   />
 
                   {speechSupported && (
@@ -524,6 +586,8 @@ const ChatWidget = (): ReactElement => {
             </>
           ) : (
             <div className="chat-history">
+              {error !== null && <Alert tone="error">{error}</Alert>}
+              {notice !== null && <Alert tone="success">{notice}</Alert>}
               {loadingHistory ? (
                 <div className="chat-loading">
                   <Spinner />
@@ -537,17 +601,27 @@ const ChatWidget = (): ReactElement => {
                 <ul className="chat-history-list">
                   {conversations.map(
                     (conversation): ReactElement => (
-                      <li key={conversation.id}>
+                      <li key={conversation.id} className="chat-history-row">
                         <button
                           type="button"
                           className="chat-history-item"
                           onClick={(): void => {
                             void handleSelectConversation(conversation.id)
                           }}
-                          disabled={loadingMessages}
+                          disabled={loadingMessages || deleting || sending}
                         >
                           <strong>{conversation.title ?? 'Percakapan baru'}</strong>
                           <small>{formatRelativeTime(conversation.updated_at)}</small>
+                        </button>
+                        <button
+                          type="button"
+                          className="chat-history-delete"
+                          onClick={(): void => handleRequestDelete(conversation)}
+                          disabled={loadingMessages || deleting || sending}
+                          aria-label={`Hapus percakapan ${conversation.title ?? 'Percakapan baru'}`}
+                          title="Hapus percakapan"
+                        >
+                          <TrashIcon />
                         </button>
                       </li>
                     ),
@@ -558,6 +632,22 @@ const ChatWidget = (): ReactElement => {
           )}
         </section>
       )}
+
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        title={deleteTarget === 'all' ? 'Hapus semua riwayat?' : 'Hapus percakapan?'}
+        description={
+          deleteTarget === 'all'
+            ? 'Seluruh riwayat percakapan asisten akan dihapus permanen dan tidak bisa dikembalikan.'
+            : 'Percakapan ini beserta pesan dan usulan aksinya akan dihapus permanen. Perintah yang sudah terkirim ke perangkat tidak ikut terhapus.'
+        }
+        confirmLabel="Hapus"
+        busy={deleting}
+        onConfirm={(): void => {
+          void handleConfirmDelete()
+        }}
+        onCancel={handleCancelDelete}
+      />
     </>
   )
 }

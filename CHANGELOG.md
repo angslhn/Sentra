@@ -8,6 +8,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Ditambahkan
 
+- Hapus riwayat percakapan asisten: tombol tempat sampah pada tiap item riwayat
+  menghapus satu percakapan, dan tombol **Hapus semua** menghapus seluruh
+  riwayat. Keduanya meminta konfirmasi lewat dialog sebelum memanggil endpoint
+  hapus; percakapan aktif yang dihapus langsung direset ke percakapan baru.
 - Widget **Asisten Suara** global di kanan bawah `AppLayout`: input suara
   lewat Web Speech API dengan cadangan input teks, riwayat percakapan di dalam
   panel, dan kartu konfirmasi aksi. Setiap aksi aktuator hasil balasan AI
@@ -70,6 +74,9 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Widget asisten di kanan bawah kini berlabel **Asisten** (sebelumnya **Asisten
+  Suara**), dengan sapaan pembuka baku untuk pesan seperti "Hai"/"Halo" dan
+  jawaban langsung ke inti untuk pertanyaan perangkat.
 - Sidebar dashboard tidak lagi menampilkan ID dashboard (`dash_...`) di bawah
   nama pengguna; chip pengguna kini hanya menampilkan avatar dan username.
   ID dashboard tetap tersedia di halaman Pengaturan akun dan panel kredensial

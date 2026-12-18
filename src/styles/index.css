@@ -2139,11 +2139,18 @@ table.data tbody tr:last-child td {
   list-style: none;
 }
 
+.chat-history-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
 .chat-history-item {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 3px;
-  width: 100%;
+  min-width: 0;
   padding: 11px 12px;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -2178,6 +2185,38 @@ table.data tbody tr:last-child td {
 .chat-history-item small {
   color: var(--muted);
   font-size: 0.72rem;
+}
+
+.chat-history-delete {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(21, 35, 60, 0.55);
+  color: var(--muted);
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.chat-history-delete:hover:not(:disabled) {
+  border-color: rgba(251, 113, 133, 0.5);
+  background: rgba(251, 113, 133, 0.12);
+  color: #fecdd3;
+}
+
+.chat-history-delete:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.chat-history-delete svg {
+  width: 16px;
+  height: 16px;
 }
 
 /* ========================================================================== */

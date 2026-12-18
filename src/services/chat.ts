@@ -15,6 +15,14 @@ export const listConversations = (): Promise<ChatConversation[]> =>
 export const createConversation = (): Promise<ChatConversation> =>
   request('/chat/conversations', { method: 'POST' })
 
+/** Hapus satu percakapan beserta pesan dan aksinya. */
+export const deleteConversation = (conversationId: string): Promise<void> =>
+  request(`/chat/conversations/${conversationId}`, { method: 'DELETE' })
+
+/** Hapus seluruh riwayat percakapan milik pengguna. */
+export const deleteAllConversations = (): Promise<{ deleted_count: number }> =>
+  request('/chat/conversations', { method: 'DELETE' })
+
 /** Ambil seluruh pesan dan aksi dalam satu percakapan. */
 export const listMessages = (conversationId: string): Promise<ChatMessage[]> =>
   request(`/chat/conversations/${conversationId}/messages`)

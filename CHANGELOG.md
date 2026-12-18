@@ -62,6 +62,12 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Firmware `dev_rumah` disesuaikan dengan penamaan channel lampu putih terbaru:
+  `V9` (`lampu_dapur`) dicatat sebagai lampu dapur dan `V12`
+  (`lampu_kamar_mandi`) sebagai lampu kamar mandi pada Serial Monitor. Jadwal
+  otomatis lampu kandang `V19` diubah menjadi menyala pukul **17.00–06.00**
+  (sebelumnya 18.00–06.00) agar menyala lebih awal saat sore. Dokumentasi
+  `firmware/README.md`, `ARCHITECTURE.md`, dan `GUIDE.md` ikut diperbarui.
 - Sensor tepuk KY-037 pada `dev_jalan` kini dibaca lewat interrupt perubahan
   level DO (`attachInterrupt` mode `CHANGE`) di GPIO34, bukan polling 1 detik.
   Pulsa tepukan yang singkat tidak lagi terlewat dan polaritas modul (aktif-HIGH

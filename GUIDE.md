@@ -297,14 +297,14 @@ Kerjakan berurutan; board belum disambungkan ke USB.
      dioda flyback pada motor.
 9. **Enam LED lampu putih**
 
-   | Lampu              | GPIO |
-   | ------------------ | ---- |
-   | dapur 1 (`V9`)     | 13   |
-   | ruang tengah (`V10`)| 14  |
-   | kamar (`V11`)      | 47   |
-   | dapur 2 (`V12`)    | 39   |
-   | garasi (`V13`)     | 40   |
-   | depan (`V14`)      | 41   |
+   | Lampu               | GPIO |
+   | ------------------- | ---- |
+   | dapur (`V9`)        | 13   |
+   | ruang tengah (`V10`)| 14   |
+   | kamar (`V11`)       | 47   |
+   | kamar mandi (`V12`) | 39   |
+   | garasi (`V13`)      | 40   |
+   | depan (`V14`)       | 41   |
 
    Semua LED: anoda → resistor 220 Ω → GPIO, katoda → GND.
 
@@ -326,10 +326,10 @@ Tambahkan lewat **Pengaturan → Perangkat → Kelola → Tambah channel**:
 | `V6`    | `buzzer_alarm`       | Aktuator | Saklar       | —                | Nyala / Mati                | HW-508 (10)  |
 | `V7`    | `led_alarm`          | Aktuator | Saklar       | —                | Nyala / Mati                | LED alarm (11) |
 | `V8`    | `kipas_ruang`        | Aktuator | Saklar       | —                | Nyala / Mati                | Driver kipas (12) |
-| `V9`    | `lampu_dapur_1`      | Aktuator | Saklar       | —                | Nyala / Mati                | LED (13)     |
+| `V9`    | `lampu_dapur`        | Aktuator | Saklar       | —                | Nyala / Mati                | LED (13)     |
 | `V10`   | `lampu_ruang_tengah` | Aktuator | Saklar       | —                | Nyala / Mati                | LED (14)     |
 | `V11`   | `lampu_kamar`        | Aktuator | Saklar       | -                | Nyala / Mati                | LED (47)     |
-| `V12`   | `lampu_dapur_2`      | Aktuator | Saklar       | —                | Nyala / Mati                | LED (39)     |
+| `V12`   | `lampu_kamar_mandi`  | Aktuator | Saklar       | —                | Nyala / Mati                | LED (39)     |
 | `V13`   | `lampu_garasi`       | Aktuator | Saklar       | —                | Nyala / Mati                | LED (40)     |
 | `V14`   | `lampu_depan`        | Aktuator | Saklar       | —                | Nyala / Mati                | LED (41)     |
 
@@ -401,9 +401,11 @@ lalu sesuaikan `SOIL_RAW_DRY` dan `SOIL_RAW_WET` di **Bagian 1 — PENGATURAN**
 `firmware/esp32-s3/esp32-s3.ino`.
 
 Uji Zona Belakang: `V17` menampilkan persen kelembapan; `V18` menyalakan pompa;
-`V19` menyalakan lampu kandang; tombol `V15` menggerakkan servo pakan dan `V16`
-berubah `memberi` → `selesai`. Tombol **Siap**/**Sedang Memberi Pakan**/**Pakan
-Selesai**/**Gagal** pada kartu `V16` memaksa status pakan selama 1 jam.
+`V19` menyalakan lampu kandang (otomatis juga menyala 17.00–06.00; saklar
+dashboard menjadi override 1 jam); tombol `V15` menggerakkan servo pakan dan
+`V16` berubah `memberi` → `selesai`. Tombol **Siap**/**Sedang Memberi
+Pakan**/**Pakan Selesai**/**Gagal** pada kartu `V16` memaksa status pakan
+selama 1 jam.
 
 ---
 

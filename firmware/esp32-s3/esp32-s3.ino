@@ -156,7 +156,7 @@ const uint32_t PUMP_COOLDOWN_MS = 600000;  // jeda 10 menit setelah menyiram
 // ------------------------------------------------------------
 // 1.10 LAMPU KANDANG AYAM
 // ------------------------------------------------------------
-const int COOP_ON_MINUTE = 18 * 60;  // menyala pukul 18.00
+const int COOP_ON_MINUTE = 17 * 60;  // menyala pukul 17.00
 const int COOP_OFF_MINUTE = 6 * 60;  // padam pukul 06.00
 
 // ------------------------------------------------------------
@@ -183,8 +183,8 @@ const uint8_t PIN_ALARM_LED = 11;
 const uint8_t PIN_FAN = 12;
 const uint8_t PIN_LAMP[6] = {13, 14, 47, 39, 40, 41}; // 38/48 dihindari: LED RGB onboard
 // Nama lampu putih sesuai label channel di dashboard (V9 sampai V14).
-const char* const LAMP_NAMES[6] = {"dapur 1", "ruang tengah", "kamar",
-                                   "dapur 2", "garasi",       "depan"};
+const char* const LAMP_NAMES[6] = {"dapur", "ruang tengah", "kamar",
+                                   "kamar mandi", "garasi", "depan"};
 
 const uint8_t PIN_SOIL = 1;      // ADC1
 const uint8_t PIN_PUMP = 2;

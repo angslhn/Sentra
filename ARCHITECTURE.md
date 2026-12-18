@@ -159,11 +159,11 @@ Sampai keputusan itu dibuat, firmware tidak memuat kode suara apa pun.
 | HW-508 Buzzer   | 1      | Alarm kebakaran (bunyi)                   | aktuator   |
 | LED Merah       | 1      | Alarm kebakaran (berkedip)                | aktuator   |
 | HC-SR04         | 1      | Deteksi mobil masuk garasi                | sensor     |
-| LED Putih       | 6      | Dapur, ruang tengah, kamar, dapur, garasi, depan | aktuator |
+| LED Putih       | 6      | Dapur, ruang tengah, kamar, kamar mandi, garasi, depan | aktuator |
 
-Catatan **[K]**: daftar enam LED menyebut "Dapur" dua kali. Perlu dipastikan apakah
-itu dua titik berbeda (mis. dapur dan teras) atau salah tulis. Dokumen ini memakai
-nama `lampu_dapur_1` dan `lampu_dapur_2` sampai ada keputusan.
+Catatan: penamaan enam LED putih **sudah diputuskan** — `V9` menjadi
+`lampu_dapur` (dapur) dan `V12` menjadi `lampu_kamar_mandi` (kamar mandi),
+sehingga tidak ada lagi dua titik bernama "dapur".
 
 Catatan **[P]**: `Dinamo` adalah motor DC; wajib memakai driver (MOSFET atau modul
 relay) dan dioda flyback. GPIO ESP32 tidak boleh menyalakan motor secara langsung.
@@ -233,10 +233,10 @@ perubahan pin harus mengubah firmware juga.
 | Buzzer alarm         | HW-508          | 10   | `V6`    | Transistor jika arus > 12 mA  |
 | LED alarm merah      | LED merah       | 11   | `V7`    | Resistor 220 Ω                |
 | Kipas                | Dinamo + driver | 12   | `V8`    | MOSFET + dioda flyback        |
-| Lampu dapur 1        | LED putih       | 13   | `V9`    | Resistor 220 Ω                |
+| Lampu dapur          | LED putih       | 13   | `V9`    | Resistor 220 Ω                |
 | Lampu ruang tengah   | LED putih       | 14   | `V10`   | Resistor 220 Ω                |
 | Lampu kamar          | LED putih       | 47   | `V11`   | Resistor 220 Ω                |
-| Lampu dapur 2        | LED putih       | 39   | `V12`   | Resistor 220 Ω                |
+| Lampu kamar mandi    | LED putih       | 39   | `V12`   | Resistor 220 Ω                |
 | Lampu garasi         | LED putih       | 40   | `V13`   | Resistor 220 Ω                |
 | Lampu depan          | LED putih       | 41   | `V14`   | Resistor 220 Ω                |
 
@@ -326,10 +326,10 @@ telemetri karena berada pada board yang sama.
 | `V6`    | `buzzer_alarm`       | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V7`    | `led_alarm`          | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V8`    | `kipas_ruang`        | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
-| `V9`    | `lampu_dapur_1`      | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
+| `V9`    | `lampu_dapur`        | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V10`   | `lampu_ruang_tengah` | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V11`   | `lampu_kamar`        | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
-| `V12`   | `lampu_dapur_2`      | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
+| `V12`   | `lampu_kamar_mandi`  | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V13`   | `lampu_garasi`       | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V14`   | `lampu_depan`        | actuator | boolean     | switch      | —      | —       | Rumah    | Nyala/Mati   |
 | `V15`   | `beri_pakan`         | event    | boolean     | button      | —      | —       | Belakang | Arah `out`   |
@@ -586,11 +586,11 @@ apakah kipas **tetap menyala** dan apakah alarm dapur **ikut** menyala.
 
 | Aspek    | Aturan                                                     |
 | -------- | ---------------------------------------------------------- |
-| Jadwal   | Mengikuti "jam di rumah" **[R]**                            |
+| Jadwal   | Menyala 17.00–06.00, padam 06.00–17.00 **[R]**               |
 | Override | Switch `V19` di dashboard **[R]**                           |
 
-**[K]** "Sesuai jam dirumah aja" belum jelas. Usulan: menyala 18.00–06.00 dan mati
-pada siang hari.
+Catatan: jadwal 17.00–06.00 ditetapkan pengguna sebagai pengganti "sesuai jam di
+rumah" yang sebelumnya belum jelas (usulan lama 18.00–06.00).
 
 ### 10.10 Lampu Lalu Lintas (RYG)
 
@@ -743,20 +743,19 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 
 | No | Pertanyaan                                                                | Dampak                          |
 | -- | ------------------------------------------------------------------------- | ------------------------------- |
-| 1  | Enam LED putih: "Dapur" disebut dua kali — dua titik atau salah tulis?     | Nama channel, jumlah pin      |
-| 2  | Jam nyala lampu kandang ayam ("jam dirumah aja")?                          | Logika jadwal                 |
-| 3  | Perilaku suhu 40–50 °C: alarm atau hanya laporan?                          | Logika alarm dapur            |
-| 4  | Ambang getaran gempa dan durasinya?                                        | Sensitivitas SW-420           |
-| 5  | Ambang kering/basah tanah dan proteksi pompa kering?                       | Logika penyiraman             |
-| 6  | Porsi pakan dan definisi "sudah diberi" sebelum jadwal?                    | Logika pakan                  |
-| 7  | Sensor pengaman tambahan untuk gerbang garasi (inframerah)?                | Daftar komponen               |
-| 8  | Apakah override manual bersifat sementara atau sampai diubah lagi?         | Perilaku lampu dan pompa      |
-| 9  | Deteksi HC-SR04 **membuka** garasi otomatis, atau hanya mencegah penutupan? | Logika garasi, isi firmware   |
-| 10 | Fitur perintah suara: diproses di browser (Web Speech API) atau di perangkat? | Board, library, ukuran firmware |
+| 1  | Perilaku suhu 40–50 °C: alarm atau hanya laporan?                          | Logika alarm dapur            |
+| 2  | Ambang getaran gempa dan durasinya?                                        | Sensitivitas SW-420           |
+| 3  | Ambang kering/basah tanah dan proteksi pompa kering?                       | Logika penyiraman             |
+| 4  | Porsi pakan dan definisi "sudah diberi" sebelum jadwal?                    | Logika pakan                  |
+| 5  | Sensor pengaman tambahan untuk gerbang garasi (inframerah)?                | Daftar komponen               |
+| 6  | Apakah override manual bersifat sementara atau sampai diubah lagi?         | Perilaku lampu dan pompa      |
+| 7  | Deteksi HC-SR04 **membuka** garasi otomatis, atau hanya mencegah penutupan? | Logika garasi, isi firmware   |
+| 8  | Fitur perintah suara: diproses di browser (Web Speech API) atau di perangkat? | Board, library, ukuran firmware |
 
-Catatan: jenis lampu lalu lintas **sudah diputuskan** — satu modul 5 V 8 mm,
-bukan tiga LED terpisah (lihat §5.3, §6.6, dan §10.10), sehingga tidak lagi
-menjadi keputusan terbuka.
+Catatan: penamaan enam LED putih, jam nyala lampu kandang ayam (17.00–06.00),
+dan jenis lampu lalu lintas **sudah diputuskan** — lihat §5.1, §10.9, §10.10,
+serta §5.3 dan §6.6 (satu modul 5 V 8 mm, bukan tiga LED terpisah) — sehingga
+tidak lagi menjadi keputusan terbuka.
 
 Sementara keputusan belum diambil, firmware memakai nilai bawaan yang tercatat di
 `firmware/README.md` §5. Nilai itu bisa diubah tanpa menyentuh server.

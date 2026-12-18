@@ -84,10 +84,10 @@ relay, modul RYG) beserta polaritas keluarannya dirangkum di `GUIDE.md` §0.2
 | Buzzer alarm         | HW-508           | 10   | `V6`       |
 | LED alarm merah      | LED + 220 Ω      | 11   | `V7`       |
 | Kipas                | Dinamo + driver  | 12   | `V8`       |
-| Lampu dapur 1        | LED + 220 Ω      | 13   | `V9`       |
+| Lampu dapur          | LED + 220 Ω      | 13   | `V9`       |
 | Lampu ruang tengah   | LED + 220 Ω      | 14   | `V10`      |
 | Lampu kamar          | LED + 220 Ω      | 47   | `V11`      |
-| Lampu dapur 2        | LED + 220 Ω      | 39   | `V12`      |
+| Lampu kamar mandi    | LED + 220 Ω      | 39   | `V12`      |
 | Lampu garasi         | LED + 220 Ω      | 40   | `V13`      |
 | Lampu depan          | LED + 220 Ω      | 41   | `V14`      |
 | Kelembapan tanah     | FC-28 AO         | 1    | `V17`      |
@@ -155,10 +155,10 @@ data. Nama channel harus persis `V0`, `V1`, dan seterusnya.
 | `V6`    | `buzzer_alarm`       | actuator | boolean     | switch     | —                           |
 | `V7`    | `led_alarm`          | actuator | boolean     | switch     | —                           |
 | `V8`    | `kipas_ruang`        | actuator | boolean     | switch     | —                           |
-| `V9`    | `lampu_dapur_1`      | actuator | boolean     | switch     | —                           |
+| `V9`    | `lampu_dapur`        | actuator | boolean     | switch     | —                           |
 | `V10`   | `lampu_ruang_tengah` | actuator | boolean     | switch     | —                           |
 | `V11`   | `lampu_kamar`        | actuator | boolean     | switch     | —                           |
-| `V12`   | `lampu_dapur_2`      | actuator | boolean     | switch     | —                           |
+| `V12`   | `lampu_kamar_mandi`  | actuator | boolean     | switch     | —                           |
 | `V13`   | `lampu_garasi`       | actuator | boolean     | switch     | —                           |
 | `V14`   | `lampu_depan`        | actuator | boolean     | switch     | —                           |
 | `V15`   | `beri_pakan`         | event    | boolean     | button     | arah `out`                  |
@@ -271,7 +271,7 @@ Contoh log sensor pada `dev_rumah` (ESP32-S3):
 [SG-90R] pintu garasi terbuka (mobil terdeteksi 45.3 cm)
 [HW-508] buzzer menyala
 [LED-ALARM] LED alarm menyala
-[LED-WHITE] lampu dapur 1 menyala
+[LED-WHITE] lampu dapur menyala
 [gempa] API: aktif, alarm + LED merah + semua lampu putih menyala
 [gempa] API: aman, alarm dan lampu kembali normal
 [SG-90R] dispenser pakan mendorong (90 derajat)
@@ -295,7 +295,7 @@ Konteks yang dipakai di kedua sketch:
 | `[KY-037]`    | Tepukan terdeteksi (memaksa lampu langsung merah)                        |
 | `[SW-420]`    | Getaran terdeteksi, mereda, reset dari dashboard, status gempa dipaksa dari dashboard |
 | `[SG-90R]`    | Gerak servo: pintu depan, garasi, palang, dispenser pakan                |
-| `[LED-WHITE]` | Lampu putih (dapur 1, ruang tengah, kamar, dapur 2, garasi, depan, kandang) |
+| `[LED-WHITE]` | Lampu putih (dapur, ruang tengah, kamar, kamar mandi, garasi, depan, kandang) |
 | `[LED-ALARM]` | LED alarm menyala atau mati                                              |
 | `[LED-RYG]`   | Lampu lalu lintas: merah, kuning, hijau menyala; override fase dari dashboard |
 | `[HW-508]`    | Buzzer alarm menyala atau mati                                           |
@@ -362,7 +362,7 @@ tanpa menyentuh server.
 | Pakan               | 08.00, 13.00, 18.00; dilewati bila sudah diberi dalam 60 menit       |
 | Servo pakan         | dorong 90° selama 700 ms, lalu kembali 700 ms                        |
 | Penyiraman          | pompa nyala < 30%, mati ≥ 45%, maksimum 60 detik, jeda 10 menit      |
-| Lampu kandang       | menyala 18.00–06.00                                                  |
+| Lampu kandang       | menyala 17.00–06.00                                                  |
 | Kalibrasi FC-28     | ADC 3200 = kering, ADC 1200 = basah (sesuaikan dengan tanah asli)    |
 | Servo pintu/garasi  | tertutup 0°, terbuka 90°                                             |
 

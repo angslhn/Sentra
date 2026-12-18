@@ -5,7 +5,6 @@ import {
   channelKindLabel,
   formatChannelName,
   formatChannelValueLabel,
-  isOverridableStatusKey,
 } from '@/helpers/labels'
 import { readChannelNumber } from '@/helpers/telemetry'
 
@@ -155,7 +154,7 @@ const ChannelTile = ({
         <>
           <div className="channel-value channel-value-sm">{currentText(current)}</div>
 
-          {isOverridableStatusKey(channel.key) && (channel.enum_values ?? []).length > 0 ? (
+          {(channel.enum_values ?? []).length > 0 ? (
             <div className="channel-action">
               <div className="status-options" role="group" aria-label="Paksa status">
                 {(channel.enum_values ?? []).map(

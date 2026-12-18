@@ -288,7 +288,7 @@ Konteks yang dipakai di kedua sketch:
 | `[FC-28]`     | Kelembapan tanah (%) beserta nilai ADC mentah                           |
 | `[KY-026]`    | Api terdeteksi atau tidak terdeteksi                                    |
 | `[KY-037]`    | Tepukan terdeteksi (memaksa lampu langsung merah)                        |
-| `[SW-420]`    | Getaran terdeteksi, mereda, reset dari dashboard                        |
+| `[SW-420]`    | Getaran terdeteksi, mereda, reset dari dashboard, status gempa dipaksa dari dashboard |
 | `[SG-90R]`    | Gerak servo: pintu depan, garasi, palang, dispenser pakan                |
 | `[LED-WHITE]` | Lampu putih (dapur 1, ruang tengah, kamar, dapur 2, garasi, depan, kandang) |
 | `[LED-ALARM]` | LED alarm menyala atau mati                                              |
@@ -351,6 +351,7 @@ tanpa menyentuh server.
 | Lampu putih         | padam 06.00–17.00, menyala di luar jendela itu                       |
 | Garasi              | buka bila jarak < 100 cm, tutup 10 detik setelah terbuka, tahan bila < 20 cm |
 | Override manual     | 1 jam, lalu otomasi mengambil alih (garasi 60 detik)                 |
+| Override status     | `status.set` pada `V5`/`V16` berlaku 1 jam, lalu nilai otomatis kembali |
 | Pakan               | 08.00, 13.00, 18.00; dilewati bila sudah diberi dalam 60 menit       |
 | Servo pakan         | dorong 90° selama 700 ms, lalu kembali 700 ms                        |
 | Penyiraman          | pompa nyala < 30%, mati ≥ 45%, maksimum 60 detik, jeda 10 menit      |
@@ -365,7 +366,7 @@ tanpa menyentuh server.
 | Lalu lintas    | merah 15 detik, kuning 5 detik, hijau 15 detik; paket dikirim segera tiap ganti fase |
 | Palang pintu   | tertutup 0°, terbuka 90°; naik saat lampu hijau, turun saat merah/kuning |
 | Tepukan        | memaksa lampu langsung merah; debounce 1 detik, jeda minimum 10 detik antar paksa merah |
-| Override dashboard | fase lampu (`status.set` V0) atau palang (`relay.set`/`door.set` V1) berlaku 60 detik, lalu otomasi mengambil alih |
+| Override dashboard | fase lampu (`status.set` V0), status gempa (`status.set` V4), atau palang (`relay.set`/`door.set` V1) berlaku 60 detik, lalu otomasi mengambil alih |
 | Getaran        | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang |
 
 ---
@@ -395,9 +396,11 @@ tanpa menyentuh server.
    partisi **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang
    aplikasi.
 8. **Perintah yang tidak relevan ditolak.** `dev_jalan` hanya menerima `relay.set`,
-   `door.set` (khusus channel `V1`), `status.set` (khusus channel `V0`), dan
-   `alarm.reset`. `button.press` dan `schedule.set` tidak didukung karena tidak
-   ada channel event arah `out` atau jadwal di board ini.
+   `door.set` (khusus channel `V1`), `status.set` (khusus `V0` lampu dan `V4`
+   status gempa), dan `alarm.reset`. `button.press` dan `schedule.set` tidak
+   didukung karena tidak ada channel event arah `out` atau jadwal di board ini.
+   `dev_rumah` menerima `status.set` khusus `V5` (`status_api`) dan `V16`
+   (`status_pakan`).
 
 ---
 

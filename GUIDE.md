@@ -335,7 +335,8 @@ Tambahkan lewat **Pengaturan → Perangkat → Kelola → Tambah channel**:
 Uji Zona Rumah: `V0`/`V1` terisi suhu dan kelembapan; `V4` berubah saat tangan
 didekatkan ke HC-SR04; `V5` menjadi `bahaya` saat api dideteksi dan buzzer + LED
 alarm bereaksi; tekankan tombol `V2`/`V3`/`V6`/`V8`–`V14` di dashboard dan lihat
-reaksi fisiknya.
+reaksi fisiknya. Tombol **Aman**/**Bahaya** pada kartu `V5` memaksa status selama
+1 jam tanpa mengubah bunyi buzzer atau LED alarm.
 
 ---
 
@@ -392,7 +393,8 @@ lalu sesuaikan `SOIL_RAW_DRY` dan `SOIL_RAW_WET` di **Bagian 1 — PENGATURAN**
 
 Uji Zona Belakang: `V17` menampilkan persen kelembapan; `V18` menyalakan pompa;
 `V19` menyalakan lampu kandang; tombol `V15` menggerakkan servo pakan dan `V16`
-berubah `memberi` → `selesai`.
+berubah `memberi` → `selesai`. Tombol **Siap**/**Sedang Memberi Pakan**/**Pakan
+Selesai**/**Gagal** pada kartu `V16` memaksa status pakan selama 1 jam.
 
 ---
 
@@ -485,7 +487,8 @@ Dipasang di board ESP32-DevKit V1 yang sama dengan Zona Jalan.
 | `V4`    | `status_gempa`  | Status | Status | `aman`, `getar`             | SW-420 (35)  |
 
 Uji Zona Umum: goyangkan modul SW-420 → `V3` mencatat kejadian `getar`, `V4` menjadi
-`getar`, lalu kembali `aman` setelah 10 detik tenang.
+`getar`, lalu kembali `aman` setelah 10 detik tenang. Tombol **Sedang Aman**/**Terjadi
+Gempa** pada kartu `V4` memaksa status gempa selama 60 detik.
 
 ---
 

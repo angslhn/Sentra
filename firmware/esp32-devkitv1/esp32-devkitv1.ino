@@ -114,6 +114,7 @@ const bool VIBRATION_ACTIVE_LOW = false;
 // ------------------------------------------------------------
 const uint32_t VIBRATION_REFRACTORY_MS = 5000;  // jeda minimum antar laporan
 const uint32_t VIBRATION_QUIET_MS = 10000;      // tenang sebelum kembali aman
+const uint32_t STATUS_OVERRIDE_MS = 60000;      // override status dari dashboard 60 detik
 
 // ------------------------------------------------------------
 // 1.7 PROTOKOL (biasanya tidak perlu diubah)
@@ -163,6 +164,8 @@ struct Slot {
   uint32_t n;
   bool b;
   char text[34];
+  char overrideText[34];
+  uint32_t overrideUntil;
 };
 
 /** Satu perintah dari respons telemetri. */
@@ -297,6 +300,8 @@ void addSlot(const char* name, SlotKind kind) {
   slot.n = 0;
   slot.b = false;
   slot.text[0] = '\0';
+  slot.overrideText[0] = '\0';
+  slot.overrideUntil = 0;
 }
 
 /** Mencari indeks slot dari nama channel, atau -1 bila tidak ada. */
@@ -318,6 +323,36 @@ void setStatus(uint8_t index, const char* value) {
   if (index >= slotCount || slots[index].kind != SLOT_STATUS) return;
   strncpy(slots[index].text, value, sizeof(slots[index].text) - 1);
   slots[index].text[sizeof(slots[index].text) - 1] = '\0';
+}
+
+/** Nilai status yang dikirim: override dashboard bila masih berlaku. */
+const char* effectiveStatusText(const Slot& slot) {
+  if (slot.overrideUntil != 0 && heldUntil(slot.overrideUntil) &&
+      slot.overrideText[0] != '\0') {
+    return slot.overrideText;
+  }
+  return slot.text;
+}
+
+/**
+ * Memaksa nilai status channel selama durasi tertentu. Nilai otomatis tetap
+ * diperbarui lewat setStatus() sehingga pulih sendiri saat override berakhir.
+ */
+bool forceStatus(uint8_t index, const char* value, uint32_t holdMs) {
+  if (index >= slotCount || slots[index].kind != SLOT_STATUS) return false;
+  if (value == nullptr || value[0] == '\0') return false;
+  Slot& slot = slots[index];
+  strncpy(slot.overrideText, value, sizeof(slot.overrideText) - 1);
+  slot.overrideText[sizeof(slot.overrideText) - 1] = '\0';
+  slot.overrideUntil = holdMs > 0 ? millis() + holdMs : 0;
+  return true;
+}
+
+/** Menghapus override status sehingga nilai otomatis langsung dipakai. */
+void clearStatusOverride(uint8_t index) {
+  if (index >= slotCount || slots[index].kind != SLOT_STATUS) return;
+  slots[index].overrideUntil = 0;
+  slots[index].overrideText[0] = '\0';
 }
 
 /** Menandai satu kejadian; dikirim pada paket berikutnya lalu dihapus. */
@@ -644,7 +679,7 @@ void appendSlot(String& out, const Slot& slot) {
       break;
     case SLOT_STATUS:
       out += "{\"v\":\"";
-      out += slot.text;
+      out += effectiveStatusText(slot);
       out += "\"}";
       break;
     case SLOT_EVENT:
@@ -942,6 +977,7 @@ void umumAutomate() {
 void umumAlarmReset() {
   quakeActive = false;
   lastVibrationAt = 0;
+  clearStatusOverride(U_STATUS_GEMPA);
   setStatus(U_STATUS_GEMPA, "aman");
   LOGF("[SW-420] status gempa direset dari dashboard\n");
 }
@@ -1008,27 +1044,39 @@ bool applyCommand(const Command& command) {
       LOGF("[cmd] channel %s tidak dikenal\n", command.channel.c_str());
       return false;
     }
-    if (index != J_LAMPU_RYG) {
-      LOGF("[cmd] status.set hanya untuk lampu lalu lintas\n");
-      return false;
+
+    if (index == J_LAMPU_RYG) {
+      RygState target;
+      if (command.valueText == "red") {
+        target = RYG_RED;
+      } else if (command.valueText == "yellow") {
+        target = RYG_YELLOW;
+      } else if (command.valueText == "green") {
+        target = RYG_GREEN;
+      } else {
+        LOGF("[cmd] status.set nilai %s tidak dikenal\n", command.valueText.c_str());
+        return false;
+      }
+
+      forcePhase(target, LIGHT_OVERRIDE_MS);
+      LOGF("[LED-RYG] lampu dipaksa %s dari dashboard (%lu detik)\n", rygName(target),
+           static_cast<unsigned long>(LIGHT_OVERRIDE_MS / 1000));
+      return true;
     }
 
-    RygState target;
-    if (command.valueText == "red") {
-      target = RYG_RED;
-    } else if (command.valueText == "yellow") {
-      target = RYG_YELLOW;
-    } else if (command.valueText == "green") {
-      target = RYG_GREEN;
-    } else {
-      LOGF("[cmd] status.set nilai %s tidak dikenal\n", command.valueText.c_str());
-      return false;
+    if (index == U_STATUS_GEMPA) {
+      if (command.valueText != "aman" && command.valueText != "getar") {
+        LOGF("[cmd] status.set nilai %s tidak dikenal\n", command.valueText.c_str());
+        return false;
+      }
+      forceStatus(static_cast<uint8_t>(index), command.valueText.c_str(), STATUS_OVERRIDE_MS);
+      LOGF("[SW-420] status gempa dipaksa %s dari dashboard (%lu detik)\n",
+           command.valueText.c_str(), static_cast<unsigned long>(STATUS_OVERRIDE_MS / 1000));
+      return true;
     }
 
-    forcePhase(target, LIGHT_OVERRIDE_MS);
-    LOGF("[LED-RYG] lampu dipaksa %s dari dashboard (%lu detik)\n", rygName(target),
-         static_cast<unsigned long>(LIGHT_OVERRIDE_MS / 1000));
-    return true;
+    LOGF("[cmd] status.set hanya untuk lampu lalu lintas dan status gempa\n");
+    return false;
   }
 
   if (command.type == "alarm.reset") {

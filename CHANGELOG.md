@@ -8,13 +8,15 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Ditambahkan
 
-- Tombol override **Merah / Kuning / Hijau** pada kartu `V0` (Lampu Lalu Lintas)
-  di halaman perangkat. Dashboard mengirim command baru `status.set`; API
-  memvalidasi bahwa channel bertipe `status` dan `value` termasuk `enum_values`
-  channel tersebut. Hanya channel status yang masuk daftar `OVERRIDABLE_STATUS_KEYS`
-  (saat ini `lampu_ryg`) yang menampilkan tombol ini agar status sensor seperti
-  `status_gempa` tidak bisa dipaksa. Override berlaku 60 detik dari sisi firmware
-  lalu siklus otomatis lanjut.
+- Tombol override pada setiap kartu channel berjenis **status**. Dashboard
+  mengirim command `status.set` dengan nilai enum mentah (`red`, `aman`,
+  `memberi`, dan seterusnya), tetapi tombol menampilkan label Indonesia
+  (`Merah`, `Aman`, `Sedang Memberi Pakan`, dan seterusnya). API memvalidasi
+  bahwa channel bertipe `status` dan `value` termasuk `enum_values` channel
+  tersebut. Firmware `dev_rumah` menerima `status.set` untuk `V5` (`status_api`)
+  dan `V16` (`status_pakan`) dengan override 1 jam; `dev_jalan` menerima untuk
+  `V0` (`lampu_ryg`) dan `V4` (`status_gempa`) dengan override 60 detik.
+  `alarm.reset` membersihkan override status.
 - Firmware perangkat sebagai **dua sketch terpisah**: `firmware/esp32-s3/esp32-s3.ino`
   untuk `dev_rumah` (sektor Rumah + Belakang) dan
   `firmware/esp32-devkitv1/esp32-devkitv1.ino` untuk `dev_jalan` (sektor Jalan +

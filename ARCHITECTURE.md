@@ -431,7 +431,7 @@ dieksekusi. Perangkat tidak perlu polling terpisah. **[R]**
 | Tipe           | Parameter                  | Dipakai untuk                          |
 | -------------- | -------------------------- | -------------------------------------- |
 | `relay.set`    | `{ channel, value }`       | Semua switch/aktuator boolean          |
-| `status.set`   | `{ channel, value }`       | Override channel status (mis. `V0` lampu lalu lintas) |
+| `status.set`   | `{ channel, value }`       | Override channel status (`V0`/`V4` di `dev_jalan`, `V5`/`V16` di `dev_rumah`) |
 | `button.press` | `{ channel }`              | Event sesaat (mis. beri pakan)         |
 
 ### 9.2 Pemetaan Perintah ke Perangkat
@@ -445,9 +445,13 @@ dieksekusi. Perangkat tidak perlu polling terpisah. **[R]**
 | `dev_rumah`   | `V8`       | Kipas nyala/mati                            |
 | `dev_rumah`   | `V9`–`V14` | Lampu putih per titik nyala/mati            |
 | `dev_rumah`   | `V15`      | `button.press` → servo memberi pakan        |
+| `dev_rumah`   | `V5`       | `status.set` memaksa `status_api` (1 jam)   |
+| `dev_rumah`   | `V16`      | `status.set` memaksa `status_pakan` (1 jam) |
 | `dev_rumah`   | `V18`      | Pompa air nyala/mati                        |
 | `dev_rumah`   | `V19`      | Lampu kandang nyala/mati                    |
+| `dev_jalan`   | `V0`       | `status.set` memaksa fase lampu (60 detik)  |
 | `dev_jalan`   | `V1`       | Servo palang pintu buka/tutup               |
+| `dev_jalan`   | `V4`       | `status.set` memaksa `status_gempa` (60 detik) |
 
 ### 9.3 Siklus Hidup Perintah
 
@@ -544,6 +548,7 @@ apakah kipas **tetap menyala** dan apakah alarm dapur **ikut** menyala.
 | Laporan  | `V5` menjadi `bahaya`, dikirim **segera** (event kritis)        |
 | Interlock| Seluruh lampu putih padam **[R]**                               |
 | Prioritas| Menang atas semua switch dashboard **[R]**                      |
+| Override | `status.set` pada `V5` memaksa `aman`/`bahaya` 1 jam tanpa mengubah buzzer/LED **[P]** |
 | Pemulihan| Api hilang → `V5` menjadi `aman`, buzzer/LED mati, laporan **[P]** |
 
 ### 10.7 Pakan Ikan
@@ -554,6 +559,7 @@ apakah kipas **tetap menyala** dan apakah alarm dapur **ikut** menyala.
 | Manual   | Tombol `V15` di dashboard memberi pakan segera **[R]**                  |
 | Pencegah  | Bila pakan manual sudah diberikan sebelum jadwal, jadwal dilewati **[R]** |
 | Laporan  | Setiap pemberian dilaporkan (`V16`: `memberi` → `selesai`/`gagal`) **[R]** |
+| Override | `status.set` pada `V16` memaksa `siap`/`memberi`/`selesai`/`gagal` 1 jam **[P]** |
 | Tepi     | Definisi "sudah diberikan" = dalam 60 menit sebelum jadwal **[P]**      |
 
 **[K]** Rentang pencegah dan porsi/durasi servo pakan belum ditentukan.
@@ -618,6 +624,7 @@ lampu langsung ke fase merah dan membatalkan override yang sedang berlaku. **[P]
 | Masukan  | SW-420 mendeteksi getaran berlebih **[R]**                  |
 | Aksi     | `V3` event `getaran_gempa`, `V4` menjadi `getar` **[P]**    |
 | Laporan  | Dikirim segera ke dashboard **[R]**                         |
+| Override | `status.set` pada `V4` memaksa `aman`/`getar` 60 detik **[P]** |
 | Aktuator | Tidak menggerakkan aktuator apa pun **[P]**                 |
 
 **[K]** Ambang sensitivitas dan durasi getaran belum ditetapkan.

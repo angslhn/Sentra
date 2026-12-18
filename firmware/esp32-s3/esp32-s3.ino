@@ -210,6 +210,8 @@ struct Slot {
   uint32_t n;
   bool b;
   char text[34];
+  char overrideText[34];
+  uint32_t overrideUntil;
 };
 
 /** Satu perintah dari respons telemetri. */
@@ -219,6 +221,7 @@ struct Command {
   String channel;
   String onAt;
   String offAt;
+  String valueText;
   bool hasValue;
   bool value;
   Command() : hasValue(false), value(false) {}
@@ -412,6 +415,8 @@ void addSlot(const char* name, SlotKind kind) {
   slot.n = 0;
   slot.b = false;
   slot.text[0] = '\0';
+  slot.overrideText[0] = '\0';
+  slot.overrideUntil = 0;
 }
 
 /** Mencari indeks slot dari nama channel, atau -1 bila tidak ada. */
@@ -450,6 +455,36 @@ void setStatus(uint8_t index, const char* value) {
   if (index >= slotCount || slots[index].kind != SLOT_STATUS) return;
   strncpy(slots[index].text, value, sizeof(slots[index].text) - 1);
   slots[index].text[sizeof(slots[index].text) - 1] = '\0';
+}
+
+/** Nilai status yang dikirim: override dashboard bila masih berlaku. */
+const char* effectiveStatusText(const Slot& slot) {
+  if (slot.overrideUntil != 0 && heldUntil(slot.overrideUntil) &&
+      slot.overrideText[0] != '\0') {
+    return slot.overrideText;
+  }
+  return slot.text;
+}
+
+/**
+ * Memaksa nilai status channel selama durasi tertentu. Nilai otomatis tetap
+ * diperbarui lewat setStatus() sehingga pulih sendiri saat override berakhir.
+ */
+bool forceStatus(uint8_t index, const char* value, uint32_t holdMs) {
+  if (index >= slotCount || slots[index].kind != SLOT_STATUS) return false;
+  if (value == nullptr || value[0] == '\0') return false;
+  Slot& slot = slots[index];
+  strncpy(slot.overrideText, value, sizeof(slot.overrideText) - 1);
+  slot.overrideText[sizeof(slot.overrideText) - 1] = '\0';
+  slot.overrideUntil = holdMs > 0 ? millis() + holdMs : 0;
+  return true;
+}
+
+/** Menghapus override status sehingga nilai otomatis langsung dipakai. */
+void clearStatusOverride(uint8_t index) {
+  if (index >= slotCount || slots[index].kind != SLOT_STATUS) return;
+  slots[index].overrideUntil = 0;
+  slots[index].overrideText[0] = '\0';
 }
 
 /** Menandai satu kejadian; dikirim pada paket berikutnya lalu dihapus. */
@@ -618,6 +653,7 @@ uint8_t parseCommands(const String& body, Command* out, uint8_t max) {
           jsonGetString(params, "channel", command.channel);
           jsonGetString(params, "on_at", command.onAt);
           jsonGetString(params, "off_at", command.offAt);
+          jsonGetString(params, "value", command.valueText);
           command.hasValue = jsonGetBool(params, "value", command.value);
         }
       }
@@ -760,7 +796,7 @@ void appendSlot(String& out, const Slot& slot) {
       break;
     case SLOT_STATUS:
       out += "{\"v\":\"";
-      out += slot.text;
+      out += effectiveStatusText(slot);
       out += "\"}";
       break;
     case SLOT_EVENT:
@@ -1164,6 +1200,7 @@ void rumahAlarmReset() {
   tempAlarmActive = false;
   buzzerManual = false;
   ledManual = false;
+  clearStatusOverride(R_API);
   setStatus(R_API, "aman");
   applyAlarmOutputs();
   for (uint8_t i = 0; i < 6; i++) applyLamp(i);
@@ -1412,6 +1449,7 @@ void belakangAlarmReset() {
   pumpCooldownUntil = 0;
   writeOutput(PIN_PUMP, PUMP_ACTIVE_LEVEL, false);
   setBool(B_POMPA, false);
+  clearStatusOverride(B_STATUS_PAKAN);
   setStatus(B_STATUS_PAKAN, "siap");
   LOGF("[alarm] status pakan dan pompa direset\n");
 }
@@ -1484,6 +1522,40 @@ bool applyCommand(const Command& command) {
     LOGF("[cmd] button.press %s -> %s\n", command.channel.c_str(),
          applied ? "diterapkan" : "ditolak");
     return applied;
+  }
+
+  if (command.type == "status.set") {
+    int index = findSlot(command.channel);
+    if (index < 0) {
+      LOGF("[cmd] channel %s tidak dikenal\n", command.channel.c_str());
+      return false;
+    }
+    if (slots[index].kind != SLOT_STATUS) {
+      LOGF("[cmd] channel %s bukan status\n", command.channel.c_str());
+      return false;
+    }
+
+    bool valid = false;
+    if (index == R_API) {
+      valid = command.valueText == "aman" || command.valueText == "bahaya";
+    } else if (index == B_STATUS_PAKAN) {
+      valid = command.valueText == "siap" || command.valueText == "memberi" ||
+              command.valueText == "selesai" || command.valueText == "gagal";
+    } else {
+      LOGF("[cmd] status.set %s tidak didukung\n", command.channel.c_str());
+      return false;
+    }
+
+    if (!valid) {
+      LOGF("[cmd] status.set %s nilai %s tidak dikenal\n", command.channel.c_str(),
+           command.valueText.c_str());
+      return false;
+    }
+
+    forceStatus(static_cast<uint8_t>(index), command.valueText.c_str(), OVERRIDE_HOLD_MS);
+    LOGF("[cmd] status.set %s = %s -> override %lu menit\n", command.channel.c_str(),
+         command.valueText.c_str(), static_cast<unsigned long>(OVERRIDE_HOLD_MS / 60000));
+    return true;
   }
 
   if (command.type == "alarm.reset") {

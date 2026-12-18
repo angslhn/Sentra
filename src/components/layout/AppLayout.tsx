@@ -46,7 +46,6 @@ const AppLayout = (): ReactElement => {
             <span className="avatar">{(user?.username ?? '?').slice(0, 1).toUpperCase()}</span>
             <div className="user-meta">
               <strong>{user?.username}</strong>
-              <small>{user?.id_dashboard}</small>
             </div>
           </div>
           <button type="button" className="btn btn-ghost btn-block" onClick={handleSignOut}>

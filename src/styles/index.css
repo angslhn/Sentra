@@ -845,21 +845,12 @@ code,
   min-width: 0;
 }
 
-.user-meta strong,
-.user-meta small {
+.user-meta strong {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.user-meta strong {
   font-size: 0.88rem;
-}
-
-.user-meta small {
-  font-size: 0.72rem;
-  color: var(--muted);
 }
 
 .content {

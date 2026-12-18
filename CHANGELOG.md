@@ -70,6 +70,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Sidebar dashboard tidak lagi menampilkan ID dashboard (`dash_...`) di bawah
+  nama pengguna; chip pengguna kini hanya menampilkan avatar dan username.
+  ID dashboard tetap tersedia di halaman Pengaturan akun dan panel kredensial
+  perangkat.
 - Padding bawah area konten ditambah agar tombol mengambang asisten suara
   tidak menutupi elemen terakhir halaman di desktop maupun layar kecil.
 - Firmware `dev_rumah` disesuaikan dengan penamaan channel lampu putih terbaru:

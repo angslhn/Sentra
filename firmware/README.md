@@ -114,8 +114,9 @@ pada v1.0).
 2. **HC-SR04 ECHO mengeluarkan 5V.** Pada ESP32-S3 tambahkan pembagi tegangan
    (mis. 1 kΩ + 2 kΩ) sebelum masuk GPIO 6.
 3. **KY-026, KY-037, dan SW-420 punya dua jenis keluaran.** Firmware membaca
-   keluaran digital (DO). Bawaan: `FLAME_ACTIVE_LOW = false` (aktif-HIGH, pin
-   memakai `INPUT_PULLUP`), `CLAP_ACTIVE_LOW = true` (aktif-LOW), dan
+   keluaran digital (DO). KY-037 dipicu dari perubahan level DO (interrupt
+   `CHANGE`), jadi tidak terpengaruh polaritas modul. Bawaan:
+   `FLAME_ACTIVE_LOW = false` (aktif-HIGH, pin memakai `INPUT_PULLUP`) dan
    `VIBRATION_ACTIVE_LOW = false` (aktif-HIGH). Sesuaikan bila modul Bos
    kebalikannya.
 4. **Lampu lalu lintas (RYG) adalah satu modul 5 V 8 mm** dengan 4 pin

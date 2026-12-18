@@ -56,7 +56,7 @@
 // ------------------------------------------------------------
 // 1.1 WAKTU
 // ------------------------------------------------------------
-const uint32_t SAMPLE_FAST_MS = 1000;    // sensor tepuk dan getaran
+const uint32_t SAMPLE_FAST_MS = 1000;    // sensor getaran; tepuk memakai interrupt
 const uint32_t SEND_INTERVAL_MS = 10000; // jeda antar paket telemetri
 const uint32_t SEQ_SAVE_EVERY = 30;      // simpan seq ke NVS tiap 30 paket
 const uint32_t SEQ_BOOT_GAP = 40;        // lompatan seq saat boot
@@ -104,7 +104,9 @@ const uint32_t CLAP_REFRACTORY_MS = 10000;     // jeda minimum antar paksa merah
 // true  = modul memberi level LOW saat kejadian terdeteksi
 // false = modul memberi level HIGH saat kejadian terdeteksi
 // ------------------------------------------------------------
-const bool CLAP_ACTIVE_LOW = true;
+// KY-037 tidak memakai konstanta level aktif: firmware memicu tepukan
+// dari perubahan level DO (interrupt CHANGE), sehingga polaritas modul
+// yang berbeda-beda tidak berpengaruh.
 const bool VIBRATION_ACTIVE_LOW = false;
 
 // ------------------------------------------------------------
@@ -692,10 +694,9 @@ uint32_t rygChangedAt = 0;
 bool barrierOpen = false;
 uint32_t barrierManualUntil = 0;
 uint32_t lightOverrideUntil = 0;
-bool lastClapLevel = false;
+volatile bool clapEdge = false;
 uint32_t lastClapAt = 0;
 uint32_t lastBarrierAt = 0;
-uint32_t jalanLastFast = 0;
 
 void openBarrier(const char* reason);
 void closeBarrier(const char* reason);
@@ -804,9 +805,15 @@ void forceRed() {
   forcePhase(RYG_RED, 0);
 }
 
+/** ISR KY-037: tandai perubahan level DO (polaritas bebas). */
+void IRAM_ATTR onClapChange() {
+  clapEdge = true;
+}
+
 /** Menyiapkan pin dan nilai awal Sektor Jalan. */
 void jalanBegin() {
   pinMode(PIN_CLAP, INPUT);
+  attachInterrupt(digitalPinToInterrupt(PIN_CLAP), onClapChange, CHANGE);
   pinMode(PIN_RED, OUTPUT);
   pinMode(PIN_YELLOW, OUTPUT);
   pinMode(PIN_GREEN, OUTPUT);
@@ -822,16 +829,16 @@ void jalanBegin() {
   setBool(J_PALANG, false);
 }
 
-/** Membaca sensor tepuk dan memaksa lampu merah bila terdeteksi. */
+/**
+ * Memproses tepukan KY-037 dan memaksa lampu merah bila terdeteksi.
+ * Dipicu interrupt perubahan level DO karena pulsa tepukan bisa sangat
+ * singkat (jauh di bawah interval sampling 1 detik).
+ */
 void jalanSample() {
-  uint32_t now = millis();
-  if (now - jalanLastFast < SAMPLE_FAST_MS) return;
-  jalanLastFast = now;
+  if (!clapEdge) return;
+  clapEdge = false;
 
-  bool level = (digitalRead(PIN_CLAP) == LOW) == CLAP_ACTIVE_LOW;
-  bool rising = level && !lastClapLevel;
-  lastClapLevel = level;
-  if (!rising) return;
+  uint32_t now = millis();
   if (now - lastClapAt < CLAP_DEBOUNCE_MS) return;
   if (now - lastBarrierAt < CLAP_REFRACTORY_MS) return;
 

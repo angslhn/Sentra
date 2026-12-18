@@ -48,6 +48,10 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Sensor tepuk KY-037 pada `dev_jalan` kini dibaca lewat interrupt perubahan
+  level DO (`attachInterrupt` mode `CHANGE`) di GPIO34, bukan polling 1 detik.
+  Pulsa tepukan yang singkat tidak lagi terlewat dan polaritas modul (aktif-HIGH
+  maupun aktif-LOW) tidak berpengaruh; konstanta `CLAP_ACTIVE_LOW` dihapus.
 - Logika Zona Jalan `dev_jalan` diubah: palang mengikuti fase lampu (hijau
   membuka, merah/kuning menutup) dan tepukan KY-037 memaksa lampu langsung ke fase
   merah lalu menutup palang, bukan lagi membuka palang. Timer tutup otomatis 10

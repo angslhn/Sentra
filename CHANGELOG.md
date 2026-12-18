@@ -41,6 +41,11 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Kartu **Perintah terakhir** di halaman detail perangkat tidak lagi memakai tabel
+  empat kolom (lebar minimum 640 px) yang memaksa scroll horizontal di kolom
+  kanan. Daftar kini berupa kartu bertumpuk berisi tipe, status, waktu relatif,
+  dan parameter (maksimal dua baris), dengan tinggi maksimum 320 px dan scroll
+  vertikal agar halaman tidak memanjang saat perintah menumpuk.
 - Posisi servo pintu depan `dev_rumah` disesuaikan dengan hasil uji fisik:
   `DOOR_CLOSED_DEG` menjadi 90 dan `DOOR_OPEN_DEG` menjadi 0 (sebelumnya
   sebaliknya), karena arah putar servo terpasang terbalik.

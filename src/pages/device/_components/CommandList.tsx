@@ -1,5 +1,5 @@
 import Badge from '@/components/ui/Badge'
-import { displayValue, formatDateTime } from '@/helpers/format'
+import { displayValue, formatDateTime, formatRelativeTime } from '@/helpers/format'
 import { commandStatusLabel, commandTypeLabel } from '@/helpers/labels'
 
 import type { ReactElement } from 'react'
@@ -24,41 +24,45 @@ const summarizeParams = (params: Record<string, unknown>): string => {
     .join(', ')
 }
 
-/** Daftar perintah terakhir perangkat beserta status pengirimannya. */
+/**
+ * Daftar perintah terakhir perangkat beserta status pengirimannya.
+ *
+ * Ditampilkan sebagai daftar bertumpuk, bukan tabel, karena kolom kanan halaman
+ * detail terlalu sempit untuk empat kolom tabel. Tinggi daftar dibatasi lewat
+ * CSS (`.command-list`) agar halaman tidak memanjang saat perintah menumpuk.
+ */
 const CommandList = ({ commands }: { commands: Command[] }): ReactElement => {
   if (commands.length === 0) {
     return <p className="muted">Belum ada perintah untuk perangkat ini.</p>
   }
 
   return (
-    <div className="table-wrap">
-      <table className="data command-table">
-        <thead>
-          <tr>
-            <th>Waktu</th>
-            <th>Tipe</th>
-            <th>Parameter</th>
-            <th>Status</th>
-          </tr>
-        </thead>
-        <tbody>
-          {commands.map(
-            (command): ReactElement => (
-              <tr key={command.id}>
-                <td className="nowrap">{formatDateTime(command.created_at)}</td>
-                <td>{commandTypeLabel[command.type]}</td>
-                <td className="mono">{summarizeParams(command.params)}</td>
-                <td>
-                  <Badge tone={statusTone[command.status]}>
-                    {commandStatusLabel[command.status]}
-                  </Badge>
-                </td>
-              </tr>
-            ),
-          )}
-        </tbody>
-      </table>
-    </div>
+    <ul className="command-list">
+      {commands.map((command): ReactElement => {
+        const params = summarizeParams(command.params)
+
+        return (
+          <li key={command.id} className="command-item">
+            <div className="command-item-head">
+              <span className="command-item-type">{commandTypeLabel[command.type]}</span>
+              <Badge tone={statusTone[command.status]}>
+                {commandStatusLabel[command.status]}
+              </Badge>
+              <time
+                className="command-item-time"
+                dateTime={command.created_at}
+                title={formatDateTime(command.created_at)}
+              >
+                {formatRelativeTime(command.created_at)}
+              </time>
+            </div>
+            <p className="command-item-params" title={params}>
+              {params}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

@@ -1453,12 +1453,56 @@ table.data tbody tr:last-child td {
   border-bottom: none;
 }
 
-.command-table {
-  min-width: 640px;
+/* Daftar perintah pada kolom kanan halaman detail perangkat. Tingginya dibatasi
+   agar kartu tidak memanjang saat perintah menumpuk; sisanya dapat di-scroll. */
+.command-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0 4px 0 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
 }
 
-.command-table td {
+.command-item {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #0c1729;
+}
+
+.command-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.command-item-type {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.command-item-time {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.74rem;
   white-space: nowrap;
+}
+
+.command-item-params {
+  display: -webkit-box;
+  margin: 4px 0 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .cell-sub {

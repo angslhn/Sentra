@@ -352,7 +352,9 @@ telemetri karena berada pada board yang sama.
 
 1. Semua channel di atas **ditambahkan manual** di menu Pengaturan sebelum perangkat
    mengirim data. Channel yang dikirim tetapi belum terdaftar dilaporkan sebagai
-   `invalid_channels` dan tidak ditampilkan. **[R]**
+   `unknown_channels` dan tidak ditampilkan; channel terdaftar yang nilainya tidak
+   sah dilaporkan sebagai `invalid_channels`. Kedua field hanya muncul di respons
+   bila daftarnya tidak kosong (diurutkan dengan `localeCompare`). **[R]**
 2. Nilai `status` harus **persis** salah satu `enum_values` (peka huruf besar/kecil).
 3. `direction` hanya diisi untuk `kind: event`; `enum_values` hanya untuk `kind: status`.
 4. Untuk `actuator` bertipe boolean, `true` berarti **aktif/terbuka/nyala**.
@@ -424,8 +426,10 @@ atau rotasi. Rotasi secret berarti firmware harus di-flash ulang. **[R]**
 
 Respons `POST /api/telemetry` membawa `server_time`, daftar `commands`, dan flag
 boolean `gempa`. `gempa` bernilai `true` bila ada channel ber-key `status_gempa`
-milik pengguna yang melaporkan `getar` dalam 30 detik terakhir. Perangkat tidak
-perlu polling terpisah. **[R]**
+milik pengguna yang melaporkan `getar` dalam 30 detik terakhir. Bila ada channel
+belum terdaftar atau nilai tidak sah, respons menambahkan `unknown_channels`
+dan/atau `invalid_channels` hanya untuk daftar yang tidak kosong; nilai channel
+tersebut tidak disimpan. Perangkat tidak perlu polling terpisah. **[R]**
 
 ---
 
@@ -500,49 +504,48 @@ menyentuh server; daftarnya ada di `firmware/README.md` §5.
 | Aspek    | Aturan                                                        |
 | -------- | ------------------------------------------------------------- |
 | Masukan  | Switch `V2` dari dashboard **[R]**                            |
-| Aksi     | Servo bergerak ke posisi buka/tutup, laporan `V2` diperbarui   |
-| Tepi     | Perintah baru diabaikan selama servo masih bergerak (timeout 2 detik) **[P]** |
+| Aksi     | Servo bergerak ke posisi buka (`0°`)/tutup (`90°`), laporan `V2` diperbarui |
+| Tepi     | Tidak ada timeout gerak: tiap perintah langsung menulis posisi servo dan memperbarui `V2` **[P]** |
 
 ### 10.3 Gerbang Garasi
 
 | Aspek    | Aturan                                                                 |
 | -------- | ---------------------------------------------------------------------- |
 | Masukan  | `V3` manual, `V4` jarak HC-SR04                                        |
-| Deteksi  | Mobil masuk terdeteksi HC-SR04 (usul jarak < 100 cm) **[K]**            |
-| Otomatis | Deteksi mobil **membuka** garasi **[K]**, atau hanya mencegah penutupan **[K]** |
-| Tutup    | 10 detik setelah terbuka, garasi menutup **[R]**                        |
-| Pengaman | Jangan menutup bila ada objek di bawah palang **[R]**                   |
-| Sensor pengaman | Belum ada di `rancangan.txt`; usul tambah sensor inframerah atau pakai `V4` sebagai cadangan **[P]** |
+| Deteksi  | Mobil terdeteksi HC-SR04 bila jarak < 100 cm **[P]**                    |
+| Otomatis | `GARAGE_AUTO_OPEN = true`: deteksi mobil **membuka** garasi; garasi menutup 10 detik setelah terbuka **[P]** |
+| Pengaman | Saat jarak < 20 cm, penutupan ditahan 3 detik sejak deteksi terakhir di bawah ambang **[P]** |
+| Sensor pengaman | Belum ada sensor tambahan; `V4` dipakai sebagai pengaman cadangan **[P]** |
 | Manual   | Switch dashboard menimpa otomatis selama 60 detik **[P]**              |
 
-`rancangan.txt` baris 72 menyebut: garasi bisa dibuka **instan** lewat switch
-dashboard, **bisa dideteksi** HC-SR04 pada skenario mobil masuk, lalu bila terbuka
-akan **menutup setelah 10 detik**. Kalimat itu tidak menyatakan tegas apakah
-deteksi mobil **memicu pembukaan otomatis** atau hanya dipakai sebagai pengaman
-saat menutup. Dua tafsir ini dicatat sebagai **[K]** pada §16.
+Keputusan firmware: deteksi mobil (< 100 cm) **membuka** garasi otomatis
+(`GARAGE_AUTO_OPEN = true`), lalu garasi menutup 10 detik setelah terbuka;
+jarak < 20 cm menahan penutupan. Bila hanya ingin mencegah penutupan, ubah
+`GARAGE_AUTO_OPEN` menjadi `false` di Bagian 1 sketch.
 
 ### 10.4 Lampu Putih (6 Titik)
 
 | Aspek    | Aturan                                                             |
 | -------- | ------------------------------------------------------------------ |
-| Jadwal   | 06.00–17.00 otomatis **mati**, di luar itu menyala **[R]**          |
-| Override | Switch dashboard dapat menyalakan kapan saja **[R]**                |
-| Interlock| Saat alarm api aktif, seluruh lampu putih **padam** **[R]**         |
-| Tepi     | Override bertahan sampai pergantian jadwal berikutnya **[P]**       |
+| Jadwal   | 06.00–17.00 otomatis **mati**, di luar itu menyala; jadwal tiap lampu dapat diubah lewat `schedule.set` **[R]** |
+| Override | Switch dashboard dapat menyalakan/mematikan kapan saja selama 1 jam, lalu kembali ke jadwal **[P]** |
+| Interlock| Saat alarm api aktif, seluruh lampu putih **padam**; saat `gempa: true`, semua lampu putih dipaksa menyala kecuali api aktif **[P]** |
 
 ### 10.5 Suhu dan Kipas
 
-| Kondisi              | Aksi                                            |
-| -------------------- | ----------------------------------------------- |
-| Suhu < 32 °C         | Kipas mati **[P]** (di luar rentang yang disebut; usul histeresis 1 °C) |
-| 32 °C ≤ suhu < 40 °C | Kipas menyala **[R]**                            |
-| 40 °C ≤ suhu < 50 °C | Laporan anomali suhu tinggi **[R]**              |
-| Suhu ≥ 50 °C         | Nyalakan alarm dapur (buzzer + LED merah) **[R]** |
-| Suhu kembali normal  | Alarm padam, laporan pemulihan **[P]**           |
+| Kondisi              | Aksi                                                                 |
+| -------------------- | -------------------------------------------------------------------- |
+| Suhu < 31 °C         | Kipas mati (histeresis) **[P]**                                       |
+| 31 °C ≤ suhu < 32 °C | Kipas mempertahankan keadaan sebelumnya **[P]**                       |
+| 32 °C ≤ suhu < 40 °C | Kipas menyala **[R]**                                                 |
+| 40 °C ≤ suhu < 50 °C | Laporan suhu tinggi hanya ke log serial (`[DHT22]`); `V5` dan kipas tidak diubah **[P]** |
+| Suhu ≥ 50 °C         | Alarm suhu aktif: buzzer + LED alarm merah **[R]**                     |
+| Suhu kembali ≤ 48 °C | Alarm suhu padam **[P]**                                              |
 
-**[K]** Perilaku pada rentang 40–50 °C belum dinyatakan tegas: `rancangan.txt`
-hanya menyebut "anomali laporan ke dashboard bahwa suhu tinggi" tanpa menyatakan
-apakah kipas **tetap menyala** dan apakah alarm dapur **ikut** menyala.
+Override manual `V8` (kipas) berlaku 1 jam; selama override berlaku, nilai manual
+menang atas otomasi. Alarm suhu tidak mengubah `V5` (`status_api` hanya mengikuti
+sensor api dan `status.set`). Nilai ambang di atas sudah diterapkan di firmware
+(lihat `firmware/README.md` §5.1).
 
 ### 10.6 Alarm Kebakaran
 
@@ -552,42 +555,48 @@ apakah kipas **tetap menyala** dan apakah alarm dapur **ikut** menyala.
 | Aksi     | HW-508 buzzer berbunyi + LED merah berkedip **[R]**             |
 | Laporan  | `V5` menjadi `bahaya`, dikirim **segera** (event kritis)        |
 | Interlock| Seluruh lampu putih padam, termasuk saat gempa aktif **[R]**  |
-| Prioritas| Menang atas semua switch dashboard dan respons gempa **[R]** |
+| Prioritas| Menang atas semua switch dashboard dan respons gempa **[R]**   |
 | Override | `status.set` pada `V5` memaksa `aman`/`bahaya` 1 jam tanpa mengubah buzzer/LED **[P]** |
-| Pemulihan| Api hilang → `V5` menjadi `aman`, buzzer/LED mati, laporan **[P]** |
+| Pemulihan| Api hilang → `V5` menjadi `aman`, buzzer/LED mengikuti kondisi manual/otomatis **[P]** |
+
+Switch manual `V6` (buzzer) dan `V7` (LED alarm) tidak memakai batas waktu override;
+nilainya bertahan sampai diubah atau direset lewat `alarm.reset`. `alarm.reset`
+pada `dev_rumah` mematikan api/alarm suhu, menghapus override `V5`, dan mengembalikan
+status `V5` ke `aman`; pada `dev_jalan` perintah ini mereset status getaran.
 
 ### 10.7 Pakan Ikan
 
 | Aspek    | Aturan                                                                 |
 | -------- | ---------------------------------------------------------------------- |
-| Jadwal   | 08.00, 13.00, 18.00 **[R]**                                             |
+| Jadwal   | 08.00, 13.00, 18.00 dengan toleransi 5 menit **[P]**                    |
 | Manual   | Tombol `V15` di dashboard memberi pakan segera **[R]**                  |
-| Pencegah  | Bila pakan manual sudah diberikan sebelum jadwal, jadwal dilewati **[R]** |
-| Laporan  | Setiap pemberian dilaporkan (`V16`: `memberi` → `selesai`/`gagal`) **[R]** |
-| Override | `status.set` pada `V16` memaksa `siap`/`memberi`/`selesai`/`gagal` 1 jam **[P]** |
-| Tepi     | Definisi "sudah diberikan" = dalam 60 menit sebelum jadwal **[P]**      |
+| Pencegah | Bila sudah diberi dalam 60 menit terakhir, jadwal dilewati **[P]**     |
+| Laporan  | `V16` berubah `memberi` → `selesai`; nilai `gagal` tersedia di enum/override **[P]** |
+| Override | `status.set` pada `V16` memaksa `siap`/`memberi`/`selesai`/`gagal` 1 jam tanpa menggerakkan servo **[P]** |
+| Servo    | Posisi diam 90°, dorong 0° selama 1500 ms, kembali ke 90° selama 1500 ms **[P]** |
 
-**[K]** Rentang pencegah dan porsi/durasi servo pakan belum ditentukan.
+Definisi "sudah diberi" dan durasi servo sudah diterapkan di firmware; porsi pakan
+tidak diukur secara kuantitatif (hanya lewat durasi servo).
 
 ### 10.8 Kelembapan Tanah dan Penyiraman
 
 | Aspek    | Aturan                                                              |
 | -------- | ------------------------------------------------------------------- |
 | Masukan  | FC-28 → `V17` (persen, hasil kalibrasi)                             |
-| Kering   | Kelembapan < 30% → pompa menyala **[R]** (ambang **[P]**)            |
-| Basah    | Kelembapan ≥ 45% → pompa mati **[R]** (ambang **[P]**)               |
-| Override | Switch `V18` di dashboard **[R]**                                    |
-| Laporan  | Setelah penyiraman selesai, laporan ke dashboard **[R]**             |
-| Pengaman | Durasi pompa maksimum 60 detik per siklus, jeda 10 menit **[P]**     |
+| Kering   | Kelembapan < 30% dan tidak dalam jeda → pompa menyala **[P]**        |
+| Basah    | Kelembapan ≥ 45% atau berjalan 60 detik → pompa mati; jeda 10 menit setelah berhenti **[P]** |
+| Override | Switch `V18` di dashboard mengaktifkan mode manual **[R]**; mode manual bertahan sampai diubah/reset tanpa batas waktu override, dan mematikan manual memasang jeda 10 menit **[P]** |
+| Laporan  | Perubahan nyala/mati pompa dilaporkan lewat telemetri `V18` **[P]**  |
 
-**[K]** Ambang kering/basah dan perlindungan pompa kering (dry-run) belum ditetapkan.
+**[K]** Proteksi pompa kering (dry-run) belum ada karena tidak ada sensor level air;
+ambang kelembapan sudah dipakai di firmware.
 
 ### 10.9 Lampu Kandang Ayam
 
 | Aspek    | Aturan                                                     |
 | -------- | ---------------------------------------------------------- |
 | Jadwal   | Menyala 17.00–06.00, padam 06.00–17.00 **[R]**               |
-| Override | Switch `V19` di dashboard **[R]**                           |
+| Override | Switch `V19` di dashboard menimpa jadwal selama 1 jam, lalu jadwal mengambil alih **[P]** |
 
 Catatan: jadwal 17.00–06.00 ditetapkan pengguna sebagai pengganti "sesuai jam di
 rumah" yang sebelumnya belum jelas (usulan lama 18.00–06.00).
@@ -610,15 +619,17 @@ pergantian fase. Karena fase kuning hanya 5 detik (lebih pendek dari jeda kirim
 10 detik), firmware mengirim paket segera setelah tiap pergantian fase agar
 `yellow` tidak terlewat di dashboard. Dashboard dapat memaksa fase lewat command
 `status.set` (`red`/`yellow`/`green`); override berlaku 60 detik lalu siklus
-otomatis lanjut dengan durasi penuh. Tepukan tangan dari KY-037 juga memaksa
-lampu langsung ke fase merah dan membatalkan override yang sedang berlaku. **[P]**
+otomatis lanjut dengan durasi penuh. Tepukan tangan dari KY-037 (interrupt
+`CHANGE` pada GPIO 34, tanpa konstanta polaritas) juga memaksa lampu langsung ke
+fase merah dan membatalkan override yang sedang berlaku; debounce 1 detik dan
+jeda minimum 10 detik antar paksa merah. **[P]**
 
 ### 10.11 Palang Pintu Kompleks
 
 | Aspek           | Aturan                                                              |
 | --------------- | ------------------------------------------------------------------- |
 | Mengikuti lampu | Lampu hijau membuka palang; merah dan kuning menutup **[R]**        |
-| Tepukan         | KY-037 mendeteksi tepukan → lampu dipaksa merah, palang turun **[R]** |
+| Tepukan         | KY-037 mendeteksi tepukan → lampu dipaksa merah, palang turun, override fase dibatalkan **[R]** |
 | Tepi            | Debounce 1 detik; maksimum satu paksa merah per 10 detik **[P]**    |
 | Manual          | Buka/tutup dari dashboard (`V1`), berlaku 60 detik lalu palang kembali mengikuti lampu **[P]** |
 
@@ -627,7 +638,7 @@ lampu langsung ke fase merah dan membatalkan override yang sedang berlaku. **[P]
 | Aspek    | Aturan                                                     |
 | -------- | ---------------------------------------------------------- |
 | Masukan  | SW-420 mendeteksi getaran berlebih **[R]**                  |
-| Deteksi  | `V3` event `getaran_gempa`, `V4` menjadi `getar` **[P]**    |
+| Deteksi  | `V3` event `getaran_gempa`, `V4` menjadi `getar`; laporan maksimum tiap 5 detik dan kembali `aman` setelah 10 detik tenang **[P]** |
 | Laporan  | Dikirim segera ke dashboard **[R]**                         |
 | Override | `status.set` pada `V4` memaksa `aman`/`getar` 60 detik **[P]** |
 | Penerusan API | Respons `POST /api/telemetry` memuat `gempa: true` selama 30 detik sejak laporan `getar` terakhir **[P]** |
@@ -635,7 +646,9 @@ lampu langsung ke fase merah dan membatalkan override yang sedang berlaku. **[P]
 | Prioritas | Alarm api (KY-026) tetap menang: seluruh lampu putih padam walaupun `gempa: true` **[P]** |
 | Pemulihan | Saat `gempa: false`, alarm dan lampu kembali mengikuti jadwal/override **[P]** |
 
-**[K]** Ambang sensitivitas dan durasi getaran belum ditetapkan.
+**[K]** Sensitivitas SW-420 (potensiometer) dan ambang getaran aktual belum
+ditetapkan di lapangan; refractory 5 detik dan waktu tenang 10 detik adalah nilai
+bawaan firmware.
 
 ---
 
@@ -683,7 +696,7 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 | Laporan gempa terputus     | Status `getar` kedaluwarsa setelah 30 detik; API mengirim `gempa: false` dan `dev_rumah` kembali normal **[P]** |
 | Perintah tidak dieksekusi   | Kedaluwarsa sesuai TTL, dashboard menampilkan `expired` **[R]** |
 | Waktu belum sinkron (NTP)   | Fitur berbasis jadwal ditahan; perangkat melaporkan status waktu **[P]** |
-| Sensor gagal / nilai aneh   | Channel tidak dikirim pada paket itu; server mencatat `invalid_channels` **[R]** |
+| Sensor gagal / nilai aneh   | Channel tersebut tidak disimpan; server melaporkan `invalid_channels` (nilai tidak sah) atau `unknown_channels` (belum terdaftar) **[R]** |
 | WebSocket ditolak proxy     | Dashboard turun ke polling REST 3–5 detik **[R]**              |
 
 ---
@@ -743,22 +756,34 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 
 | No | Pertanyaan                                                                | Dampak                          |
 | -- | ------------------------------------------------------------------------- | ------------------------------- |
-| 1  | Perilaku suhu 40–50 °C: alarm atau hanya laporan?                          | Logika alarm dapur            |
-| 2  | Ambang getaran gempa dan durasinya?                                        | Sensitivitas SW-420           |
-| 3  | Ambang kering/basah tanah dan proteksi pompa kering?                       | Logika penyiraman             |
-| 4  | Porsi pakan dan definisi "sudah diberi" sebelum jadwal?                    | Logika pakan                  |
-| 5  | Sensor pengaman tambahan untuk gerbang garasi (inframerah)?                | Daftar komponen               |
-| 6  | Apakah override manual bersifat sementara atau sampai diubah lagi?         | Perilaku lampu dan pompa      |
-| 7  | Deteksi HC-SR04 **membuka** garasi otomatis, atau hanya mencegah penutupan? | Logika garasi, isi firmware   |
-| 8  | Fitur perintah suara: diproses di browser (Web Speech API) atau di perangkat? | Board, library, ukuran firmware |
+| 1  | Ambang sensitivitas SW-420 dan durasi getaran aktual?                     | Sensitivitas deteksi gempa      |
+| 2  | Proteksi pompa kering (dry-run) dan sensor level air?                      | Keamanan pompa                  |
+| 3  | Sensor pengaman tambahan untuk gerbang garasi (inframerah)?               | Daftar komponen                 |
+| 4  | Porsi pakan aktual dan kalibrasi mekanik dispenser?                       | Porsi pakan                     |
+| 5  | Fitur perintah suara/chatbot: STT di browser atau di perangkat?           | Board, library, ukuran firmware |
 
-Catatan: penamaan enam LED putih, jam nyala lampu kandang ayam (17.00–06.00),
-dan jenis lampu lalu lintas **sudah diputuskan** — lihat §5.1, §10.9, §10.10,
-serta §5.3 dan §6.6 (satu modul 5 V 8 mm, bukan tiga LED terpisah) — sehingga
-tidak lagi menjadi keputusan terbuka.
+**Sudah diputuskan dan diterapkan di firmware:**
 
-Sementara keputusan belum diambil, firmware memakai nilai bawaan yang tercatat di
-`firmware/README.md` §5. Nilai itu bisa diubah tanpa menyentuh server.
+- Suhu 40–<50 °C hanya dicatat ke log serial; alarm suhu aktif ≥ 50 °C dan padam
+  ≤ 48 °C. Suhu tinggi tidak mengubah `V5` (`status_api`).
+- Override manual: lampu putih, kipas, lampu kandang, `V5`, dan `V16` berlaku
+  1 jam; garasi dan override dashboard `dev_jalan` berlaku 60 detik; mode manual
+  pompa bertahan sampai diubah/direset. Buzzer/LED alarm manual di `dev_rumah`
+  bertahan sampai diubah/direset.
+- Garasi: deteksi mobil < 100 cm membuka gerbang otomatis
+  (`GARAGE_AUTO_OPEN = true`), menutup 10 detik setelah terbuka, dan menahan
+  penutupan 3 detik bila jarak < 20 cm.
+- Pakan: jadwal 08.00/13.00/18.00 dengan toleransi 5 menit; dilewati bila sudah
+  diberi dalam 60 menit; servo diam 90°, dorong 0° selama 1500 ms, kembali
+  90° selama 1500 ms; enum `V16` mencakup `siap`, `memberi`, `selesai`, `gagal`.
+- Penyiraman: pompa menyala di bawah 30%, berhenti pada ≥ 45% atau setelah
+  60 detik, lalu jeda 10 menit.
+- Penamaan lampu putih: `V9` = `lampu_dapur`, `V12` = `lampu_kamar_mandi`;
+  jadwal lampu kandang 17.00–06.00; lampu lalu lintas memakai satu modul 5 V
+  8 mm (bukan tiga LED terpisah). Lihat §5.1, §5.3, §6.6, §10.9, dan §10.10.
+
+Nilai bawaan lengkap tetap tercatat di `firmware/README.md` §5 dan dapat diubah
+di Bagian 1 sketch tanpa menyentuh server.
 
 ---
 

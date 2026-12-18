@@ -162,7 +162,7 @@ data. Nama channel harus persis `V0`, `V1`, dan seterusnya.
 | `V13`   | `lampu_garasi`       | actuator | boolean     | switch     | —                           |
 | `V14`   | `lampu_depan`        | actuator | boolean     | switch     | —                           |
 | `V15`   | `beri_pakan`         | event    | boolean     | button     | arah `out`                  |
-| `V16`   | `status_pakan`       | status   | string      | status     | `siap`, `memberi`, `selesai`|
+| `V16`   | `status_pakan`       | status   | string      | status     | `siap`, `memberi`, `selesai`, `gagal` |
 | `V17`   | `kelembapan_tanah`   | sensor   | number      | gauge      | %                           |
 | `V18`   | `pompa_air`          | actuator | boolean     | switch     | —                           |
 | `V19`   | `lampu_kandang`      | actuator | boolean     | switch     | —                           |
@@ -178,8 +178,10 @@ data. Nama channel harus persis `V0`, `V1`, dan seterusnya.
 | `V4`    | `status_gempa`  | status   | string      | status   | `aman`, `getar`     |
 
 Nilai `status` harus **persis sama** dengan `enum_values` (peka huruf besar/kecil).
-Channel yang dikirim tetapi belum terdaftar akan muncul sebagai `invalid_channels`
-pada respons server dan tidak disimpan.
+Channel yang dikirim tetapi belum terdaftar akan muncul sebagai `unknown_channels`
+pada respons server dan tidak disimpan; channel terdaftar yang nilainya tidak sah
+(termasuk status di luar enum) dilaporkan di `invalid_channels`. Kedua field hanya
+ada di respons bila daftarnya tidak kosong.
 
 ---
 
@@ -274,8 +276,10 @@ Contoh log sensor pada `dev_rumah` (ESP32-S3):
 [LED-WHITE] lampu dapur menyala
 [gempa] API: aktif, alarm + LED merah + semua lampu putih menyala
 [gempa] API: aman, alarm dan lampu kembali normal
-[SG-90R] dispenser pakan mendorong (90 derajat)
+[SG-90R] dispenser pakan mendorong (0 derajat)
 [pakan] mulai memberi pakan
+[pakan] selesai memberi pakan
+[SG-90R] dispenser pakan kembali ke posisi diam (90 derajat)
 ```
 
 Konteks yang dipakai di kedua sketch:
@@ -351,20 +355,21 @@ tanpa menyentuh server.
 
 | Bagian              | Nilai bawaan                                                        |
 | ------------------- | ------------------------------------------------------------------- |
-| Kipas               | nyala pada ≥ 32 °C, mati pada < 31 °C (histeresis)                   |
-| Laporan suhu tinggi | ≥ 40 °C (hanya log serial)                                          |
-| Alarm suhu          | ≥ 50 °C bunyikan buzzer + LED; padam ≤ 48 °C                         |
-| Lampu putih         | padam 06.00–17.00, menyala di luar jendela itu                       |
-| Garasi              | buka bila jarak < 100 cm, tutup 10 detik setelah terbuka, tahan bila < 20 cm |
-| Override manual     | 1 jam, lalu otomasi mengambil alih (garasi 60 detik)                 |
-| Override status     | `status.set` pada `V5`/`V16` berlaku 1 jam, lalu nilai otomatis kembali |
+| Kipas               | nyala pada ≥ 32 °C, mati pada < 31 °C (histeresis); override manual 1 jam |
+| Laporan suhu tinggi | 40 °C ≤ suhu < 50 °C (hanya log serial, tanpa mengubah `V5`/kipas)  |
+| Alarm suhu          | ≥ 50 °C bunyikan buzzer + LED; padam ≤ 48 °C                        |
+| Lampu putih         | padam 06.00–17.00, menyala di luar jendela itu; override dashboard 1 jam |
+| Garasi              | buka otomatis < 100 cm, tutup 10 detik setelah terbuka; tahan tutup 3 detik bila < 20 cm; override manual 60 detik |
+| Override manual     | 1 jam untuk lampu putih, kipas, lampu kandang, `V5`, dan `V16`; garasi 60 detik |
+| Override status     | `status.set` pada `V5`/`V16` berlaku 1 jam, hanya mengubah nilai status, tidak mengubah buzzer/LED/lampu |
 | Respons gempa       | Flag `gempa: true` dari API: buzzer + LED alarm merah berkedip, keenam lampu putih menyala; api tetap memadamkan lampu |
-| Pakan               | 08.00, 13.00, 18.00; dilewati bila sudah diberi dalam 60 menit       |
-| Servo pakan         | dorong 90° selama 700 ms, lalu kembali 700 ms                        |
-| Penyiraman          | pompa nyala < 30%, mati ≥ 45%, maksimum 60 detik, jeda 10 menit      |
-| Lampu kandang       | menyala 17.00–06.00                                                  |
-| Kalibrasi FC-28     | ADC 3200 = kering, ADC 1200 = basah (sesuaikan dengan tanah asli)    |
-| Servo pintu/garasi  | tertutup 0°, terbuka 90°                                             |
+| Pakan               | 08.00, 13.00, 18.00 (toleransi 5 menit); dilewati bila sudah diberi dalam 60 menit |
+| Servo pakan         | posisi diam 90°, dorong 0° selama 1500 ms, lalu kembali ke 90° selama 1500 ms |
+| Penyiraman          | pompa nyala < 30%, mati ≥ 45% atau setelah 60 detik, jeda 10 menit; mode manual bertahan sampai diubah/reset, mematikan manual memasang jeda 10 menit |
+| Lampu kandang       | menyala 17.00–06.00; override dashboard 1 jam                       |
+| Kalibrasi FC-28     | ADC 3200 = kering, ADC 1200 = basah (sesuaikan dengan tanah asli)   |
+| Servo pintu depan   | tertutup 90°, terbuka 0°                                             |
+| Servo garasi        | tertutup 0°, terbuka 90°                                             |
 
 ### 5.2 `dev_jalan` — ESP32-DevKit V1
 

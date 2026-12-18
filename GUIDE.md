@@ -124,11 +124,13 @@ Catatan per modul:
    tegangan sebelum masuk GPIO ESP32 (lihat Zona Rumah).
 3. **KY-026** dan **KY-037** memakai komparator LM393: `D0` hanya berubah saat
    melewati ambang potensiometer, `A0` selalu mengikuti intensitas. Polaritas `D0`
-   berbeda antar clone — cek LED indikator di modul, lalu sesuaikan
-   `FLAME_ACTIVE_LOW` / `CLAP_ACTIVE_LOW`. Bawaan firmware: `FLAME_ACTIVE_LOW =
-   false` (aktif-HIGH) dengan `INPUT_PULLUP`, dan `CLAP_ACTIVE_LOW = true`
-   (aktif-LOW). Sebagian clone KY-026 hanya boleh diberi 5 V; bila ragu, pakai
-   3,3 V dulu dan pastikan modul tidak panas.
+   berbeda antar clone. **KY-026** (api, `dev_rumah`) dibaca sebagai level dengan
+   bawaan `FLAME_ACTIVE_LOW = false` (aktif-HIGH) dan `INPUT_PULLUP`; sesuaikan
+   konstanta itu bila modul Bos aktif-LOW. **KY-037** (suara, `dev_jalan`) dipicu
+   lewat interrupt `CHANGE` pada GPIO 34, sehingga tidak bergantung polaritas dan
+   tidak punya konstanta `CLAP_ACTIVE_LOW`; cek LED indikator modul bila ingin
+   memastikan sinyalnya. Sebagian clone KY-026 hanya boleh diberi 5 V; bila ragu,
+   pakai 3,3 V dulu dan pastikan modul tidak panas.
 4. **SW-420**: sumber menyebut `DO` HIGH saat bergetar, cocok dengan
    `VIBRATION_ACTIVE_LOW = false` di firmware. Bila modul Bos kebalikannya, ubah
    konstanta itu menjadi `true`.
@@ -432,8 +434,9 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
 2. **KY-037 → GPIO 34**
    - `VCC` → akar 3V3, `GND` → akar GND, `DO` → GPIO 34, `AO` kosong.
    - GPIO 34 adalah pin input-only; jangan diberi resistor pull-up eksternal.
-   - Umumnya `DO` LOW saat suara melewati ambang (`CLAP_ACTIVE_LOW = true`).
-     Potensiometer mengatur sensitivitas tepukan.
+   - Firmware memicu KY-037 dari interrupt `CHANGE` pada `DO` (tanpa konstanta
+     polaritas), lalu menerapkan debounce 1 detik dan jeda minimum 10 detik antar
+     paksa merah. Potensiometer mengatur sensitivitas tepukan.
 3. **Modul lampu lalu lintas 5 V 8 mm (RYG)**
    - Modul ini satu papan berisi tiga LED 8 mm (merah, kuning, hijau), bukan
      tiga LED terpisah.
@@ -540,7 +543,7 @@ Daftar periksa:
 | Perangkat tetap **Offline** | Serial Monitor 115200: ada `[wifi]` tersambung? `[http] gagal, kode ...`? Cocokkan `SENTRA_HOST`/port, `DEVICE_ID`, `ID_DASHBOARD`, `DASHBOARD_SECRET_KEY` dengan panel kredensial. Untuk HTTPS, pastikan `SENTRA_PORT 443`, `SENTRA_USE_TLS 1`, `SENTRA_ROOT_CA` cocok dengan penerbit sertifikat server, dan NTP sudah tersinkron. |
 | Ingin memastikan data terkirim | Semua log berformat `[konteks] pesan`; cari `[http] terkirim seq ...` (daftar konteks lengkap di `firmware/README.md` §4.3). |
 | Gagal TLS (`setCACert`/sertifikat tidak valid) | `SENTRA_ROOT_CA` harus berisi root CA penerbit (bukan sertifikat leaf). Cek jam perangkat lewat log `[waktu]`; bila jam belum sinkron, firmware menahan pengiriman sampai NTP berhasil. |
-| Online, tetapi widget kosong | Nama channel harus persis `V0`…`Vn` (huruf `V` besar); jenis channel harus cocok dengan isi firmware; nilai status harus ada di `enum_values`. Channel yang belum terdaftar diabaikan server (`invalid_channels`). |
+| Online, tetapi widget kosong | Nama channel harus persis `V0`…`Vn` (huruf `V` besar); jenis channel harus cocok dengan isi firmware; nilai status harus ada di `enum_values`. Channel yang belum terdaftar diabaikan server dan dilaporkan di `unknown_channels`; channel terdaftar dengan nilai tidak sah dilaporkan di `invalid_channels`. Kedua field hanya muncul bila daftarnya tidak kosong. |
 | Nilai status tidak berubah | Pastikan daftar `Nilai status` di form persis (peka huruf besar/kecil), mis. `aman, bahaya` atau `red, yellow, green`. |
 | Label status tidak sesuai keinginan | Ubah channel di **Pengaturan → Perangkat → Kelola** lalu isi **Label** untuk tiap nilai status (mis. `yellow` → `Kuning`). Nilai yang dikirim perangkat tetap nilai mentah `enum_values`. |
 | Sensor angka tidak terisi | Cek wiring `DATA`/`AO`/`TRIG`/`ECHO`, rel 3V3/5V, dan pembagi HC-SR04. DHT22 dibaca tiap 2 detik; tunggu ≥ 2 siklus kirim. |

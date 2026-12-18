@@ -1505,6 +1505,13 @@ table.data tbody tr:last-child td {
   line-clamp: 2;
 }
 
+/* Tombol pilihan untuk override channel status (mis. fase lampu lalu lintas). */
+.status-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .cell-sub {
   margin-top: 2px;
   color: var(--muted);

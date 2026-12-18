@@ -140,6 +140,7 @@ export type CommandStatus = 'pending' | 'sent' | 'done' | 'failed' | 'expired'
 export type CommandType =
   | 'relay.set'
   | 'door.set'
+  | 'status.set'
   | 'button.press'
   | 'alarm.reset'
   | 'schedule.set'

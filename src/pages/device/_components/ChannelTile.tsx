@@ -5,6 +5,7 @@ import {
   channelKindLabel,
   formatChannelName,
   formatChannelValueLabel,
+  isOverridableStatusKey,
 } from '@/helpers/labels'
 import { readChannelNumber } from '@/helpers/telemetry'
 
@@ -22,6 +23,7 @@ export type ChannelTileProps = {
   disabled: boolean
   onToggle: (channel: Channel, next: boolean) => void
   onPress: (channel: Channel) => void
+  onSetStatus: (channel: Channel, value: string) => void
 }
 
 /** Satu channel perangkat sebagai widget sesuai konfigurasinya. */
@@ -34,6 +36,7 @@ const ChannelTile = ({
   disabled,
   onToggle,
   onPress,
+  onSetStatus,
 }: ChannelTileProps): ReactElement => {
   const current = value !== undefined ? value : state?.reported_value
   const reported = state?.reported_value
@@ -151,7 +154,30 @@ const ChannelTile = ({
       {channel.kind === 'status' && (
         <>
           <div className="channel-value channel-value-sm">{currentText(current)}</div>
-          <p className="channel-sub">Status terakhir</p>
+
+          {isOverridableStatusKey(channel.key) && (channel.enum_values ?? []).length > 0 ? (
+            <div className="channel-action">
+              <div className="status-options" role="group" aria-label="Paksa status">
+                {(channel.enum_values ?? []).map(
+                  (option: string): ReactElement => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={`btn btn-sm ${current === option ? 'btn-primary' : 'btn-subtle'}`}
+                      onClick={(): void => onSetStatus(channel, option)}
+                      disabled={disabled || busy}
+                      aria-pressed={current === option}
+                    >
+                      {formatChannelValueLabel(channel.key, option)}
+                    </button>
+                  ),
+                )}
+              </div>
+              <p className="channel-sub">Override manual, lalu otomatis kembali.</p>
+            </div>
+          ) : (
+            <p className="channel-sub">Status terakhir</p>
+          )}
         </>
       )}
     </article>

@@ -98,6 +98,23 @@ const DevicePage = (): ReactElement => {
     }
   }
 
+  const handleSetStatus = async (channel: Channel, value: string): Promise<void> => {
+    setBusyChannel(channel.channel)
+    setActionError(null)
+
+    try {
+      await DeviceService.createCommand(deviceId, {
+        type: 'status.set',
+        params: { channel: channel.channel, value },
+      })
+      reload()
+    } catch (err: unknown) {
+      setActionError(toErrorMessage(err, 'Gagal mengirim perintah.'))
+    } finally {
+      setBusyChannel(null)
+    }
+  }
+
   const handleResetAlarm = async (): Promise<void> => {
     setResetting(true)
     setActionError(null)
@@ -230,6 +247,7 @@ const DevicePage = (): ReactElement => {
                     disabled={controlsDisabled}
                     onToggle={(target, next): void => void handleToggle(target, next)}
                     onPress={(target): void => void handlePress(target)}
+                    onSetStatus={(target, value): void => void handleSetStatus(target, value)}
                   />
                 ),
               )}

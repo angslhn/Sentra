@@ -8,6 +8,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Ditambahkan
 
+- Tombol override **Merah / Kuning / Hijau** pada kartu `V0` (Lampu Lalu Lintas)
+  di halaman perangkat. Dashboard mengirim command baru `status.set`; API
+  memvalidasi bahwa channel bertipe `status` dan `value` termasuk `enum_values`
+  channel tersebut. Hanya channel status yang masuk daftar `OVERRIDABLE_STATUS_KEYS`
+  (saat ini `lampu_ryg`) yang menampilkan tombol ini agar status sensor seperti
+  `status_gempa` tidak bisa dipaksa. Override berlaku 60 detik dari sisi firmware
+  lalu siklus otomatis lanjut.
 - Firmware perangkat sebagai **dua sketch terpisah**: `firmware/esp32-s3/esp32-s3.ino`
   untuk `dev_rumah` (sektor Rumah + Belakang) dan
   `firmware/esp32-devkitv1/esp32-devkitv1.ino` untuk `dev_jalan` (sektor Jalan +
@@ -41,6 +48,12 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Logika Zona Jalan `dev_jalan` diubah: palang mengikuti fase lampu (hijau
+  membuka, merah/kuning menutup) dan tepukan KY-037 memaksa lampu langsung ke fase
+  merah lalu menutup palang, bukan lagi membuka palang. Timer tutup otomatis 10
+  detik dihapus. Override manual palang (`V1`) dan fase lampu (`V0` lewat command
+  `status.set`) masing-masing berlaku 60 detik; setelah itu otomasi mengambil alih
+  lagi. Perintah manual tetap bisa membuka palang walaupun lampu sedang merah.
 - Arah dan durasi servo dispenser pakan `dev_rumah` disesuaikan dengan hasil uji
   fisik: `FEED_REST_DEG` menjadi 90 dan `FEED_PUSH_DEG` menjadi 0 (sebelumnya
   sebaliknya) karena arah putar servo terpasang terbalik, sedangkan

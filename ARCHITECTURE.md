@@ -431,6 +431,7 @@ dieksekusi. Perangkat tidak perlu polling terpisah. **[R]**
 | Tipe           | Parameter                  | Dipakai untuk                          |
 | -------------- | -------------------------- | -------------------------------------- |
 | `relay.set`    | `{ channel, value }`       | Semua switch/aktuator boolean          |
+| `status.set`   | `{ channel, value }`       | Override channel status (mis. `V0` lampu lalu lintas) |
 | `button.press` | `{ channel }`              | Event sesaat (mis. beri pakan)         |
 
 ### 9.2 Pemetaan Perintah ke Perangkat
@@ -596,17 +597,19 @@ modul common-anode (yang punya VCC), ubah `RYG_*_ACTIVE_LEVEL` menjadi `LOW`. **
 Siklus berulang otomatis; status `V0` (`red`/`yellow`/`green`) dilaporkan setiap
 pergantian fase. Karena fase kuning hanya 5 detik (lebih pendek dari jeda kirim
 10 detik), firmware mengirim paket segera setelah tiap pergantian fase agar
-`yellow` tidak terlewat di dashboard. Dashboard hanya memantau, tidak mengontrol
-fase. **[P]**
+`yellow` tidak terlewat di dashboard. Dashboard dapat memaksa fase lewat command
+`status.set` (`red`/`yellow`/`green`); override berlaku 60 detik lalu siklus
+otomatis lanjut dengan durasi penuh. Tepukan tangan dari KY-037 juga memaksa
+lampu langsung ke fase merah dan membatalkan override yang sedang berlaku. **[P]**
 
 ### 10.11 Palang Pintu Kompleks
 
-| Aspek    | Aturan                                                      |
-| -------- | ----------------------------------------------------------- |
-| Manual   | Buka/tutup dari dashboard (`V1`) **[R]**                     |
-| Otomatis | Tepuk tangan terdeteksi KY-037 → palang terbuka **[R]**      |
-| Tepi     | Debounce 1 detik; maksimum satu pembukaan per 10 detik **[P]** |
-| Tutup    | Otomatis 10 detik setelah terbuka, atau manual **[P]**        |
+| Aspek           | Aturan                                                              |
+| --------------- | ------------------------------------------------------------------- |
+| Mengikuti lampu | Lampu hijau membuka palang; merah dan kuning menutup **[R]**        |
+| Tepukan         | KY-037 mendeteksi tepukan → lampu dipaksa merah, palang turun **[R]** |
+| Tepi            | Debounce 1 detik; maksimum satu paksa merah per 10 detik **[P]**    |
+| Manual          | Buka/tutup dari dashboard (`V1`), berlaku 60 detik lalu palang kembali mengikuti lampu **[P]** |
 
 ### 10.12 Deteksi Gempa
 

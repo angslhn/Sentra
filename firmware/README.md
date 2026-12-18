@@ -244,10 +244,14 @@ pengiriman normal:
 [LED-RYG] lampu kuning menyala
 [http] terkirim seq 42, jendela 5000 ms
 [LED-RYG] lampu hijau menyala
-[KY-037] tepukan terdeteksi
-[SG-90R] palang pintu terbuka (tepukan)
+[SG-90R] palang naik (lampu hijau)
+[KY-037] tepukan terdeteksi, lampu dipaksa merah
+[LED-RYG] lampu merah menyala
+[SG-90R] palang turun (lampu merah)
 [http] terkirim seq 43, jendela 5000 ms
-[SG-90R] palang pintu tertutup otomatis setelah 10 detik
+[LED-RYG] lampu dipaksa hijau dari dashboard (60 detik)
+[SG-90R] palang naik (lampu hijau)
+[LED-RYG] override dashboard selesai, siklus otomatis lanjut
 [SW-420] getaran terdeteksi
 [SW-420] getaran mereda, kondisi aman
 ```
@@ -282,12 +286,12 @@ Konteks yang dipakai di kedua sketch:
 | `[HC-SR04]`   | Jarak mobil (cm), tidak ada pantulan, halangan di bawah palang garasi    |
 | `[FC-28]`     | Kelembapan tanah (%) beserta nilai ADC mentah                           |
 | `[KY-026]`    | Api terdeteksi atau tidak terdeteksi                                    |
-| `[KY-037]`    | Tepukan terdeteksi (pemicu palang)                                       |
+| `[KY-037]`    | Tepukan terdeteksi (memaksa lampu langsung merah)                        |
 | `[SW-420]`    | Getaran terdeteksi, mereda, reset dari dashboard                        |
 | `[SG-90R]`    | Gerak servo: pintu depan, garasi, palang, dispenser pakan                |
 | `[LED-WHITE]` | Lampu putih (dapur 1, ruang tengah, kamar, dapur 2, garasi, depan, kandang) |
 | `[LED-ALARM]` | LED alarm menyala atau mati                                              |
-| `[LED-RYG]`   | Lampu lalu lintas: merah, kuning, hijau menyala                          |
+| `[LED-RYG]`   | Lampu lalu lintas: merah, kuning, hijau menyala; override fase dari dashboard |
 | `[HW-508]`    | Buzzer alarm menyala atau mati                                           |
 | `[kipas]`     | Kipas menyala atau mati beserta pemicu (manual/otomatis, suhu)           |
 | `[jadwal]`    | Jadwal lampu dari dashboard diterapkan                                   |
@@ -358,10 +362,9 @@ tanpa menyentuh server.
 | Bagian         | Nilai bawaan                                                     |
 | -------------- | ---------------------------------------------------------------- |
 | Lalu lintas    | merah 15 detik, kuning 5 detik, hijau 15 detik; paket dikirim segera tiap ganti fase |
-| Palang pintu   | tertutup 0°, terbuka 90°                                         |
-| Tutup otomatis | 10 detik setelah terbuka                                         |
-| Override palang| 60 detik setelah dibuka dari dashboard                           |
-| Tepukan        | debounce 1 detik, jeda minimum 10 detik antar buka               |
+| Palang pintu   | tertutup 0°, terbuka 90°; naik saat lampu hijau, turun saat merah/kuning |
+| Tepukan        | memaksa lampu langsung merah; debounce 1 detik, jeda minimum 10 detik antar paksa merah |
+| Override dashboard | fase lampu (`status.set` V0) atau palang (`relay.set`/`door.set` V1) berlaku 60 detik, lalu otomasi mengambil alih |
 | Getaran        | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang |
 
 ---
@@ -391,9 +394,9 @@ tanpa menyentuh server.
    partisi **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang
    aplikasi.
 8. **Perintah yang tidak relevan ditolak.** `dev_jalan` hanya menerima `relay.set`,
-   `door.set` (khusus channel `V1`), dan `alarm.reset`. `button.press` dan
-   `schedule.set` tidak didukung karena tidak ada channel event arah `out` atau
-   jadwal di board ini.
+   `door.set` (khusus channel `V1`), `status.set` (khusus channel `V0`), dan
+   `alarm.reset`. `button.press` dan `schedule.set` tidak didukung karena tidak
+   ada channel event arah `out` atau jadwal di board ini.
 
 ---
 

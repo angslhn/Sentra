@@ -133,7 +133,24 @@ export const commandStatusLabel: Record<CommandStatus, string> = {
 export const commandTypeLabel: Record<CommandType, string> = {
   'relay.set': 'Atur relay',
   'door.set': 'Atur pintu',
+  'status.set': 'Atur status',
   'button.press': 'Tekan tombol',
   'alarm.reset': 'Reset alarm',
   'schedule.set': 'Atur jadwal',
 }
+
+/**
+ * Key channel status yang boleh dipaksa nilainya dari dashboard lewat
+ * command `status.set`. Sengaja dibatasi karena tidak semua status mewakili
+ * aktuator; status sensor seperti `status_gempa` hanya untuk dipantau.
+ */
+const OVERRIDABLE_STATUS_KEYS: readonly string[] = ['lampu_ryg']
+
+/**
+ * Memeriksa apakah sebuah channel status boleh dioverride dari dashboard.
+ *
+ * @param key - key internal channel.
+ * @returns true bila channel menerima command `status.set`.
+ */
+export const isOverridableStatusKey = (key: string): boolean =>
+  OVERRIDABLE_STATUS_KEYS.includes(key.trim().toLowerCase())

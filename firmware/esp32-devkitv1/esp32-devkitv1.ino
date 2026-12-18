@@ -9,6 +9,8 @@
  * 1. Saat boot, firmware menyiapkan pin, servo palang, dan channel.
  * 2. Tiap SAMPLE_FAST_MS sensor tepuk dan sensor getaran dibaca.
  * 3. Lampu lalu lintas berjalan sendiri mengikuti durasi tiap fase.
+ *    Palang mengikuti fase lampu: hijau membuka, merah dan kuning
+ *    menutup. Tepukan memaksa lampu langsung ke fase merah.
  * 4. Nilai tiap channel diringkas per jendela (v, avg, min, max, n).
  * 5. Tiap SEND_INTERVAL_MS, satu POST /api/telemetry dikirim berisi
  *    seluruh channel perangkat ini.
@@ -82,6 +84,7 @@ const uint8_t BARRIER_OPEN_DEG = 90;  // palang membuka jalan
 const uint32_t RYG_RED_MS = 15000;    // lama fase merah
 const uint32_t RYG_YELLOW_MS = 5000;  // lama fase kuning
 const uint32_t RYG_GREEN_MS = 15000;  // lama fase hijau
+const uint32_t LIGHT_OVERRIDE_MS = 60000; // lama override fase dari dashboard
 
 const uint8_t RYG_RED_ACTIVE_LEVEL = HIGH;
 const uint8_t RYG_YELLOW_ACTIVE_LEVEL = HIGH;
@@ -89,11 +92,12 @@ const uint8_t RYG_GREEN_ACTIVE_LEVEL = HIGH;
 
 // ------------------------------------------------------------
 // 1.4 PALANG PINTU
+// Palang mengikuti fase lampu lewat syncBarrierWithLight(), kecuali
+// saat override manual dari dashboard masih berlaku.
 // ------------------------------------------------------------
-const uint32_t BARRIER_CLOSE_DELAY_MS = 10000;  // tutup 10 detik setelah buka
-const uint32_t BARRIER_MANUAL_HOLD_MS = 60000;  // override palang 60 detik
-const uint32_t CLAP_DEBOUNCE_MS = 1000;         // abaikan tepukan beruntun
-const uint32_t CLAP_REFRACTORY_MS = 10000;      // jeda minimum antar buka
+const uint32_t BARRIER_MANUAL_HOLD_MS = 60000; // override manual 60 detik
+const uint32_t CLAP_DEBOUNCE_MS = 1000;        // abaikan tepukan beruntun
+const uint32_t CLAP_REFRACTORY_MS = 10000;     // jeda minimum antar paksa merah
 
 // ------------------------------------------------------------
 // 1.5 LEVEL AKTIF SENSOR
@@ -143,6 +147,9 @@ enum SlotKind : uint8_t {
   SLOT_EVENT,   // event: event "<teks>"
 };
 
+/** Fase lampu lalu lintas Sektor Jalan. */
+enum RygState : uint8_t { RYG_RED, RYG_YELLOW, RYG_GREEN };
+
 /** Satu channel beserta akumulator jendelanya. */
 struct Slot {
   const char* name;
@@ -163,6 +170,7 @@ struct Command {
   String channel;
   String onAt;
   String offAt;
+  String valueText;
   bool hasValue;
   bool value;
   Command() : hasValue(false), value(false) {}
@@ -476,6 +484,7 @@ uint8_t parseCommands(const String& body, Command* out, uint8_t max) {
           jsonGetString(params, "channel", command.channel);
           jsonGetString(params, "on_at", command.onAt);
           jsonGetString(params, "off_at", command.offAt);
+          jsonGetString(params, "value", command.valueText);
           command.hasValue = jsonGetBool(params, "value", command.value);
         }
       }
@@ -677,19 +686,20 @@ String buildTelemetry(uint32_t currentSeq, uint32_t windowMs, const String& acks
 // BAGIAN 8 — SEKTOR JALAN
 // ============================================================
 
-/** Fase lampu lalu lintas. */
-enum RygState : uint8_t { RYG_RED, RYG_YELLOW, RYG_GREEN };
-
 ServoOut servoBarrier;
 RygState rygState = RYG_RED;
 uint32_t rygChangedAt = 0;
 bool barrierOpen = false;
-uint32_t barrierOpenedAt = 0;
 uint32_t barrierManualUntil = 0;
+uint32_t lightOverrideUntil = 0;
 bool lastClapLevel = false;
 uint32_t lastClapAt = 0;
 uint32_t lastBarrierAt = 0;
 uint32_t jalanLastFast = 0;
+
+void openBarrier(const char* reason);
+void closeBarrier(const char* reason);
+void syncBarrierWithLight();
 
 /** Menulis pin R/Y/G modul sesuai fase aktif dan memperbarui channel status. */
 void applyTrafficLight() {
@@ -704,10 +714,12 @@ void applyTrafficLight() {
     LOGF("[LED-RYG] lampu %s menyala\n",
          rygState == RYG_RED ? "merah" : (rygState == RYG_YELLOW ? "kuning" : "hijau"));
   }
+  syncBarrierWithLight();
 }
 
 /** Memajukan fase lampu lalu lintas berdasarkan durasi tiap fase. */
 void runTrafficLight() {
+  if (heldUntil(lightOverrideUntil)) return;
   uint32_t now = millis();
   uint32_t duration = RYG_RED_MS;
   if (rygState == RYG_YELLOW) duration = RYG_YELLOW_MS;
@@ -729,19 +741,67 @@ void runTrafficLight() {
   flushTelemetry();
 }
 
-/** Membuka palang pintu. */
-void openBarrier() {
+/** Membuka palang pintu.
+ *
+ * @param reason - sumber pembukaan, dipakai pada log serial.
+ */
+void openBarrier(const char* reason) {
   barrierOpen = true;
-  barrierOpenedAt = millis();
   servoBarrier.write(BARRIER_OPEN_DEG);
   setBool(J_PALANG, true);
+  LOGF("[SG-90R] palang naik (%s)\n", reason);
 }
 
-/** Menutup palang pintu. */
-void closeBarrier() {
+/** Menutup palang pintu.
+ *
+ * @param reason - sumber penutupan, dipakai pada log serial.
+ */
+void closeBarrier(const char* reason) {
   barrierOpen = false;
   servoBarrier.write(BARRIER_CLOSED_DEG);
   setBool(J_PALANG, false);
+  LOGF("[SG-90R] palang turun (%s)\n", reason);
+}
+
+/**
+ * Menyelaraskan posisi palang dengan fase lampu yang sedang aktif.
+ *
+ * Hijau membuka palang agar kendaraan bisa lewat, merah dan kuning
+ * menutupnya. Palang yang sudah sesuai posisi tidak digerakkan ulang agar
+ * servo tidak bergetar di setiap pemanggilan. Selama override manual dari
+ * dashboard masih berlaku, otomasi tidak menyentuh palang.
+ */
+void syncBarrierWithLight() {
+  if (heldUntil(barrierManualUntil)) return;
+  if (rygState == RYG_GREEN) {
+    if (!barrierOpen) openBarrier("lampu hijau");
+    return;
+  }
+  if (barrierOpen) closeBarrier(rygState == RYG_RED ? "lampu merah" : "lampu kuning");
+}
+
+/** Nama fase lampu untuk log serial. */
+const char* rygName(RygState state) {
+  return state == RYG_RED ? "merah" : (state == RYG_YELLOW ? "kuning" : "hijau");
+}
+
+/**
+ * Memaksa lampu ke fase tertentu.
+ *
+ * @param state  - fase tujuan.
+ * @param holdMs - lama fase ditahan sebelum siklus otomatis lanjut; 0 berarti
+ *                 tidak menahan dan override dashboard sebelumnya dibatalkan.
+ */
+void forcePhase(RygState state, uint32_t holdMs) {
+  rygState = state;
+  rygChangedAt = millis();
+  lightOverrideUntil = holdMs > 0 ? millis() + holdMs : 0;
+  applyTrafficLight();
+}
+
+/** Memaksa lampu langsung ke fase merah dan membatalkan override dashboard. */
+void forceRed() {
+  forcePhase(RYG_RED, 0);
 }
 
 /** Menyiapkan pin dan nilai awal Sektor Jalan. */
@@ -753,7 +813,7 @@ void jalanBegin() {
 
   servoBarrier.attach(PIN_BARRIER);
   servoBarrier.write(BARRIER_CLOSED_DEG);
-  LOGF("[SG-90R] palang pintu tertutup (awal)\n");
+  LOGF("[SG-90R] palang turun (awal)\n");
 
   rygState = RYG_RED;
   rygChangedAt = millis();
@@ -762,37 +822,45 @@ void jalanBegin() {
   setBool(J_PALANG, false);
 }
 
-/** Membaca sensor tepuk dan membuka palang bila terdeteksi. */
+/** Membaca sensor tepuk dan memaksa lampu merah bila terdeteksi. */
 void jalanSample() {
   uint32_t now = millis();
   if (now - jalanLastFast < SAMPLE_FAST_MS) return;
   jalanLastFast = now;
 
   bool level = (digitalRead(PIN_CLAP) == LOW) == CLAP_ACTIVE_LOW;
-  if (level && !lastClapLevel && now - lastBarrierAt >= CLAP_REFRACTORY_MS &&
-      now - lastClapAt >= CLAP_DEBOUNCE_MS) {
-    lastClapAt = now;
-    lastBarrierAt = now;
-    setEvent(J_TEPUK, "clap");
-    LOGF("[KY-037] tepukan terdeteksi\n");
-    openBarrier();
-    LOGF("[SG-90R] palang pintu terbuka (tepukan)\n");
-    flushTelemetry();
-  }
+  bool rising = level && !lastClapLevel;
   lastClapLevel = level;
+  if (!rising) return;
+  if (now - lastClapAt < CLAP_DEBOUNCE_MS) return;
+  if (now - lastBarrierAt < CLAP_REFRACTORY_MS) return;
+
+  lastClapAt = now;
+  lastBarrierAt = now;
+  setEvent(J_TEPUK, "clap");
+  LOGF("[KY-037] tepukan terdeteksi, lampu dipaksa merah\n");
+  forceRed();
+  flushTelemetry();
 }
 
-/** Menjalankan otomasi Sektor Jalan. */
+/** Menjalankan otomasi Sektor Jalan; palang mengikuti fase lewat applyTrafficLight(). */
 void jalanAutomate() {
   runTrafficLight();
 
-  if (!barrierOpen) return;
-  if (heldUntil(barrierManualUntil)) return;
-  if (millis() - barrierOpenedAt < BARRIER_CLOSE_DELAY_MS) return;
+  // Setelah override fase dari dashboard berakhir, siklus otomatis lanjut
+  // dengan durasi penuh dari fase yang sedang menyala.
+  if (lightOverrideUntil != 0 && !heldUntil(lightOverrideUntil)) {
+    lightOverrideUntil = 0;
+    rygChangedAt = millis();
+    LOGF("[LED-RYG] override dashboard selesai, siklus otomatis lanjut\n");
+  }
 
-  closeBarrier();
-  LOGF("[SG-90R] palang pintu tertutup otomatis setelah %lu detik\n",
-       static_cast<unsigned long>(BARRIER_CLOSE_DELAY_MS / 1000));
+  // Setelah override manual berakhir, palang dikembalikan ke aturan lampu.
+  if (barrierManualUntil != 0 && !heldUntil(barrierManualUntil)) {
+    barrierManualUntil = 0;
+    LOGF("[SG-90R] override manual selesai, palang kembali mengikuti lampu\n");
+    syncBarrierWithLight();
+  }
 }
 
 /** Menerapkan perintah aktuator Sektor Jalan. */
@@ -800,24 +868,20 @@ bool jalanSetActuator(uint8_t local, bool on) {
   if (local != J_PALANG) return false;
 
   lastBarrierAt = millis();
+  barrierManualUntil = millis() + BARRIER_MANUAL_HOLD_MS;
   if (on) {
-    openBarrier();
-    barrierManualUntil = millis() + BARRIER_MANUAL_HOLD_MS;
-    LOGF("[SG-90R] palang pintu terbuka (manual dashboard)\n");
+    openBarrier("manual dashboard");
   } else {
-    closeBarrier();
-    barrierManualUntil = 0;
-    LOGF("[SG-90R] palang pintu tertutup (manual dashboard)\n");
+    closeBarrier("manual dashboard");
   }
   return true;
 }
 
 /** Mereset palang ke kondisi tertutup. */
 void jalanAlarmReset() {
-  barrierManualUntil = 0;
   lastBarrierAt = millis();
-  closeBarrier();
-  LOGF("[SG-90R] palang pintu tertutup (reset alarm)\n");
+  barrierManualUntil = 0;
+  closeBarrier("reset alarm");
 }
 
 // ============================================================
@@ -929,6 +993,35 @@ bool applyCommand(const Command& command) {
     LOGF("[cmd] %s %s = %s -> %s\n", command.type.c_str(), command.channel.c_str(),
          value ? "true" : "false", applied ? "diterapkan" : "ditolak");
     return applied;
+  }
+
+  if (command.type == "status.set") {
+    int index = findSlot(command.channel);
+    if (index < 0) {
+      LOGF("[cmd] channel %s tidak dikenal\n", command.channel.c_str());
+      return false;
+    }
+    if (index != J_LAMPU_RYG) {
+      LOGF("[cmd] status.set hanya untuk lampu lalu lintas\n");
+      return false;
+    }
+
+    RygState target;
+    if (command.valueText == "red") {
+      target = RYG_RED;
+    } else if (command.valueText == "yellow") {
+      target = RYG_YELLOW;
+    } else if (command.valueText == "green") {
+      target = RYG_GREEN;
+    } else {
+      LOGF("[cmd] status.set nilai %s tidak dikenal\n", command.valueText.c_str());
+      return false;
+    }
+
+    forcePhase(target, LIGHT_OVERRIDE_MS);
+    LOGF("[LED-RYG] lampu dipaksa %s dari dashboard (%lu detik)\n", rygName(target),
+         static_cast<unsigned long>(LIGHT_OVERRIDE_MS / 1000));
+    return true;
   }
 
   if (command.type == "alarm.reset") {

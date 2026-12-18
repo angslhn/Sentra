@@ -443,12 +443,16 @@ Satu board ESP32-DevKit V1 dipakai bersama Zona Umum.
 | `V2`    | `tepuk_tangan` | Event    | Tombol | Arah: **Masuk saja** (`in`) | KY-037 (34)  |
 
 Catatan: `V0` berganti otomatis merah 15 detik → kuning 5 detik → hijau 15 detik.
-`V1` menerima perintah `relay.set`/`door.set`; palang menutup otomatis 10 detik
-setelah terbuka. `V2` hanya menampilkan kejadian tepukan (dashboard tidak mengirim
-perintah ke channel ini).
+Palang mengikuti fase lampu: hijau membuka, merah/kuning menutup. Tepukan tangan
+memaksa lampu langsung merah dan menutup palang. `V0` dan `V1` dapat dioverride
+dari dashboard (command `status.set` dan `relay.set`/`door.set`); override berlaku
+60 detik lalu otomasi mengambil alih. `V2` hanya menampilkan kejadian tepukan
+(dashboard tidak mengirim perintah ke channel ini).
 
-Uji Zona Jalan: lampu RYG bergantian; tepuk tangan memicu palang terbuka dan
-tombol `V2` mencatat kejadian; tombol `V1` di dashboard membuka/menutup palang.
+Uji Zona Jalan: lampu RYG bergantian dan palang naik saat hijau; tepuk tangan
+memaksa lampu merah dan palang turun; tombol Merah/Kuning/Hijau di kartu `V0`
+serta tombol `V1` di dashboard mengoverride lampu/palang; tombol `V2` mencatat
+kejadian.
 
 ---
 

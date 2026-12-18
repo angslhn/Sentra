@@ -41,6 +41,11 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Arah dan durasi servo dispenser pakan `dev_rumah` disesuaikan dengan hasil uji
+  fisik: `FEED_REST_DEG` menjadi 90 dan `FEED_PUSH_DEG` menjadi 0 (sebelumnya
+  sebaliknya) karena arah putar servo terpasang terbalik, sedangkan
+  `FEED_PUSH_MS` dan `FEED_RETURN_MS` dinaikkan dari 700 ms menjadi 1500 ms agar
+  pakan sempat jatuh sebelum lengan kembali.
 - Kartu **Perintah terakhir** di halaman detail perangkat tidak lagi memakai tabel
   empat kolom (lebar minimum 640 px) yang memaksa scroll horizontal di kolom
   kanan. Daftar kini berupa kartu bertumpuk berisi tipe, status, waktu relatif,

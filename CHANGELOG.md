@@ -8,6 +8,14 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Ditambahkan
 
+- Widget **Asisten Suara** global di kanan bawah `AppLayout`: input suara
+  lewat Web Speech API dengan cadangan input teks, riwayat percakapan di dalam
+  panel, dan kartu konfirmasi aksi. Setiap aksi aktuator hasil balasan AI
+  menampilkan perangkat, channel, dan nilai, lalu baru dikirim sebagai command
+  setelah pengguna menekan **Konfirmasi & Kirim** (atau dibatalkan lewat
+  **Batal**). Bila tidak ada aksi yang cocok, balasan hanya berisi teks tanpa
+  kartu aksi. Widget juga menampilkan status aksi (menunggu, terkirim, batal,
+  gagal) beserta pesan error API yang aman.
 - Respons `POST /api/telemetry` membawa flag `gempa` (boolean) dari API. Saat
   `gempa` bernilai `true`, firmware `dev_rumah` (ESP32-S3) menyalakan buzzer dan
   LED alarm merah berkedip seperti alarm kebakaran serta memaksa keenam lampu
@@ -62,6 +70,8 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Diubah
 
+- Padding bawah area konten ditambah agar tombol mengambang asisten suara
+  tidak menutupi elemen terakhir halaman di desktop maupun layar kecil.
 - Firmware `dev_rumah` disesuaikan dengan penamaan channel lampu putih terbaru:
   `V9` (`lampu_dapur`) dicatat sebagai lampu dapur dan `V12`
   (`lampu_kamar_mandi`) sebagai lampu kamar mandi pada Serial Monitor. Jadwal

@@ -185,3 +185,54 @@ export type TelemetryPoint = {
   value?: ChannelPayload
   channels?: Record<string, ChannelPayload>
 }
+
+/* -------------------------------------------------------------------------- */
+/* Chat / asisten suara                                                        */
+/* -------------------------------------------------------------------------- */
+
+export type ChatRole = 'user' | 'assistant'
+
+export type ChatActionStatus = 'proposed' | 'processing' | 'confirmed' | 'cancelled' | 'failed'
+
+export type ChatAction = {
+  id: string
+  message_id: string
+  position: number
+  device_id: string
+  device_name: string
+  channel_key: string | null
+  command_type: CommandType
+  params: Record<string, unknown>
+  status: ChatActionStatus
+  command_id: string | null
+  failure_reason: string | null
+  created_at: string
+  resolved_at: string | null
+}
+
+export type ChatMessage = {
+  id: string
+  conversation_id: string
+  role: ChatRole
+  content: string
+  created_at: string
+  actions: ChatAction[]
+}
+
+export type ChatConversation = {
+  id: string
+  title: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type ChatSendResult = {
+  user_message: ChatMessage
+  assistant_message: ChatMessage
+}
+
+export type ChatConfirmResult = {
+  message: ChatMessage
+  confirmed_count: number
+  failed_count: number
+}

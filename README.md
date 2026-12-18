@@ -30,6 +30,21 @@ npm run dev
 Dev server berjalan di `http://localhost:5173` dan mem-proxy `/api` ke
 `http://localhost:3000` (backend). Pastikan backend sudah berjalan.
 
+## Asisten Suara
+
+Widget chatbot global tersedia di kanan bawah setiap halaman setelah login.
+Pengguna dapat mengetik pesan atau memakai tombol mikrofon (Web Speech API,
+bahasa `id-ID`); bila browser tidak mendukung pengenalan suara, input teks
+tetap tersedia. Pesan dikirim ke endpoint `/api/chat/...` di backend yang
+memerlukan `NVIDIA_API_KEY`; tanpa key tersebut API mengembalikan 503 dan
+widget menampilkan pesannya.
+
+Balasan asisten yang mengusulkan aksi aktuator menampilkan kartu berisi
+perangkat, channel, dan nilai. Tidak ada command yang dikirim ke perangkat
+sebelum pengguna menekan **Konfirmasi & Kirim**; pengguna juga dapat menekan
+**Batal**. Tombol riwayat di header panel membuka daftar percakapan sebelumnya.
+Input suara membutuhkan `localhost` atau HTTPS serta izin mikrofon browser.
+
 ## Variabel Lingkungan
 
 Salin `.env.example` menjadi `.env.local` lalu sesuaikan bila perlu.

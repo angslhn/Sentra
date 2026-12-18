@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 import { GridIcon, LogoutIcon, SettingsIcon } from '@/components/element/Icons'
+import ChatWidget from '@/components/shared/ChatWidget'
 import useAuth from '@/hooks/useAuth'
 
 import type { ReactElement } from 'react'
@@ -58,6 +59,8 @@ const AppLayout = (): ReactElement => {
       <main className="content">
         <Outlet />
       </main>
+
+      <ChatWidget />
     </div>
   )
 }

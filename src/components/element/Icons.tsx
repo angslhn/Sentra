@@ -88,3 +88,39 @@ export const CheckIcon = ({ className }: IconProps): ReactElement => (
     <path d="M20 6 9 17l-5-5" />
   </svg>
 )
+
+/** Ikon percakapan untuk asisten suara. */
+export const ChatIcon = ({ className }: IconProps): ReactElement => (
+  <svg {...baseProps} className={className}>
+    <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    <path d="M8 9h8" />
+    <path d="M8 13h5" />
+  </svg>
+)
+
+/** Ikon mikrofon untuk input suara. */
+export const MicIcon = ({ className }: IconProps): ReactElement => (
+  <svg {...baseProps} className={className}>
+    <rect x="9" y="2" width="6" height="11" rx="3" />
+    <path d="M5 10a7 7 0 0 0 14 0" />
+    <path d="M12 17v5" />
+    <path d="M8 22h8" />
+  </svg>
+)
+
+/** Ikon riwayat percakapan. */
+export const HistoryIcon = ({ className }: IconProps): ReactElement => (
+  <svg {...baseProps} className={className}>
+    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+    <path d="M3 3v5h5" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+)
+
+/** Ikon tutup panel/dialog. */
+export const CloseIcon = ({ className }: IconProps): ReactElement => (
+  <svg {...baseProps} className={className}>
+    <path d="M18 6 6 18" />
+    <path d="m6 6 12 12" />
+  </svg>
+)

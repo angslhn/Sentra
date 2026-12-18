@@ -422,8 +422,10 @@ atau rotasi. Rotasi secret berarti firmware harus di-flash ulang. **[R]**
 
 ### 8.4 Respons
 
-Respons `POST /api/telemetry` membawa `server_time` dan daftar `commands` yang harus
-dieksekusi. Perangkat tidak perlu polling terpisah. **[R]**
+Respons `POST /api/telemetry` membawa `server_time`, daftar `commands`, dan flag
+boolean `gempa`. `gempa` bernilai `true` bila ada channel ber-key `status_gempa`
+milik pengguna yang melaporkan `getar` dalam 30 detik terakhir. Perangkat tidak
+perlu polling terpisah. **[R]**
 
 ---
 
@@ -549,8 +551,8 @@ apakah kipas **tetap menyala** dan apakah alarm dapur **ikut** menyala.
 | Masukan  | KY-026 mendeteksi api **[R]**                                   |
 | Aksi     | HW-508 buzzer berbunyi + LED merah berkedip **[R]**             |
 | Laporan  | `V5` menjadi `bahaya`, dikirim **segera** (event kritis)        |
-| Interlock| Seluruh lampu putih padam **[R]**                               |
-| Prioritas| Menang atas semua switch dashboard **[R]**                      |
+| Interlock| Seluruh lampu putih padam, termasuk saat gempa aktif **[R]**  |
+| Prioritas| Menang atas semua switch dashboard dan respons gempa **[R]** |
 | Override | `status.set` pada `V5` memaksa `aman`/`bahaya` 1 jam tanpa mengubah buzzer/LED **[P]** |
 | Pemulihan| Api hilang → `V5` menjadi `aman`, buzzer/LED mati, laporan **[P]** |
 
@@ -625,10 +627,13 @@ lampu langsung ke fase merah dan membatalkan override yang sedang berlaku. **[P]
 | Aspek    | Aturan                                                     |
 | -------- | ---------------------------------------------------------- |
 | Masukan  | SW-420 mendeteksi getaran berlebih **[R]**                  |
-| Aksi     | `V3` event `getaran_gempa`, `V4` menjadi `getar` **[P]**    |
+| Deteksi  | `V3` event `getaran_gempa`, `V4` menjadi `getar` **[P]**    |
 | Laporan  | Dikirim segera ke dashboard **[R]**                         |
 | Override | `status.set` pada `V4` memaksa `aman`/`getar` 60 detik **[P]** |
-| Aktuator | Tidak menggerakkan aktuator apa pun **[P]**                 |
+| Penerusan API | Respons `POST /api/telemetry` memuat `gempa: true` selama 30 detik sejak laporan `getar` terakhir **[P]** |
+| Respons `dev_rumah` | Saat `gempa: true`, buzzer + LED alarm merah berkedip dan keenam lampu putih (`V9`-`V14`) dipaksa menyala **[P]** |
+| Prioritas | Alarm api (KY-026) tetap menang: seluruh lampu putih padam walaupun `gempa: true` **[P]** |
+| Pemulihan | Saat `gempa: false`, alarm dan lampu kembali mengikuti jadwal/override **[P]** |
 
 **[K]** Ambang sensitivitas dan durasi getaran belum ditetapkan.
 
@@ -675,6 +680,7 @@ untuk rentang panjang, sehingga data tidak terpotong diam-diam.
 | WiFi putus                  | Otomasi tetap berjalan lokal; paket ditahan (tidak ada buffer antrean) dan akumulator jendela tidak dikosongkan sampai POST berhasil **[P]** |
 | Server mati                 | Sama seperti WiFi putus; `seq` dikembalikan ke nilai sebelumnya agar percobaan ulang tetap idempoten **[P]** |
 | Paket terkirim dua kali     | Diabaikan server karena `UNIQUE (device_id, seq)` **[R]**      |
+| Laporan gempa terputus     | Status `getar` kedaluwarsa setelah 30 detik; API mengirim `gempa: false` dan `dev_rumah` kembali normal **[P]** |
 | Perintah tidak dieksekusi   | Kedaluwarsa sesuai TTL, dashboard menampilkan `expired` **[R]** |
 | Waktu belum sinkron (NTP)   | Fitur berbasis jadwal ditahan; perangkat melaporkan status waktu **[P]** |
 | Sensor gagal / nilai aneh   | Channel tidak dikirim pada paket itu; server mencatat `invalid_channels` **[R]** |

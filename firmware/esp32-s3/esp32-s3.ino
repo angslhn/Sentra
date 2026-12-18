@@ -14,10 +14,14 @@
  *    seluruh channel perangkat ini.
  * 5. Kejadian kritis (api menyala, pakan selesai) dikirim segera tanpa
  *    menunggu jendela.
- * 6. Respons POST berisi daftar perintah. Perintah dieksekusi, lalu ID-nya
- *    di-ack pada paket telemetri berikutnya.
+ * 6. Respons POST berisi daftar perintah dan flag `gempa` (true/false) dari
+ *    API. Perintah dieksekusi, lalu ID-nya di-ack pada paket telemetri
+ *    berikutnya.
  * 7. Semua otomasi berjalan di perangkat. WiFi atau server mati tidak
  *    mematikan otomasi; hanya pengiriman data yang tertunda.
+ * 8. Saat `gempa` bernilai true, alarm + LED merah menyala dan seluruh lampu
+ *    putih dipaksa menyala. Kebakaran (api) tetap memadamkan seluruh lampu
+ *    putih karena prioritas keselamatan kebakaran (skenario konslet).
  *
  * ------------------------------------------------------------------
  * MAU MENGUBAH APA?
@@ -845,6 +849,8 @@ ServoOut servoDoor;
 ServoOut servoGarage;
 
 bool fireActive = false;
+bool quakeActive = false;
+bool quakeReportPending = false;
 bool buzzerManual = false;
 bool ledManual = false;
 bool tempAlarmActive = false;
@@ -887,7 +893,12 @@ void applyDoorOutputs() {
   servoGarage.write(garageOpen ? GARAGE_OPEN_DEG : GARAGE_CLOSED_DEG);
 }
 
-/** Menyalakan atau mematikan satu lampu putih dengan interlock alarm api. */
+/**
+ * Menyalakan atau mematikan satu lampu putih.
+ *
+ * Saat gempa aktif seluruh lampu dipaksa menyala, tetapi api (fireActive)
+ * selalu menang dan memadamkan seluruh lampu putih.
+ */
 void applyLamp(uint8_t lampIndex) {
   bool desired;
   if (heldUntil(lampOverrideUntil[lampIndex])) {
@@ -905,7 +916,7 @@ void applyLamp(uint8_t lampIndex) {
       desired = !insideWindow(nowMinute, offFrom, offUntil);
     }
   }
-  bool physical = desired && !fireActive;
+  bool physical = (desired || quakeActive) && !fireActive;
   static bool lastPhysical[6] = {false, false, false, false, false, false};
   if (physical != lastPhysical[lampIndex]) {
     lastPhysical[lampIndex] = physical;
@@ -916,14 +927,15 @@ void applyLamp(uint8_t lampIndex) {
   setBool(R_LAMPU_1 + lampIndex, physical);
 }
 
-/** Menyelaraskan buzzer dan LED alarm dengan status kebakaran dan override manual. */
+/** Menyelaraskan buzzer dan LED alarm dengan api, gempa, dan override manual. */
 void applyAlarmOutputs() {
-  bool buzzer = buzzerManual || fireActive;
-  bool led = ledManual || fireActive;
+  bool alarmActive = fireActive || quakeActive;
+  bool buzzer = buzzerManual || alarmActive;
+  bool led = ledManual || alarmActive;
   writeOutput(PIN_BUZZER, BUZZER_ACTIVE_LEVEL, buzzer);
 
   static bool patternLogged = false;
-  if (fireActive && led) {
+  if (alarmActive && led) {
     if (!patternLogged) {
       patternLogged = true;
       LOGF("[LED-ALARM] pola kedip aktif (%lu ms)\n",
@@ -1581,13 +1593,26 @@ bool applyCommand(const Command& command) {
   return false;
 }
 
-/** Menangani isi respons telemetri: eksekusi perintah lalu catat ack. */
+/** Menangani isi respons telemetri: eksekusi perintah, flag gempa, lalu catat ack. */
 void handleResponse(const String& body) {
   Command commands[MAX_COMMANDS];
   uint8_t count = parseCommands(body, commands, MAX_COMMANDS);
   if (count > 0) LOGF("[http] %u perintah diterima\n", count);
   for (uint8_t i = 0; i < count; i++) {
     if (applyCommand(commands[i])) queueAck(commands[i].id);
+  }
+
+  bool gempa = false;
+  if (jsonGetBool(body, "gempa", gempa) && gempa != quakeActive) {
+    quakeActive = gempa;
+    quakeReportPending = true;
+    if (quakeActive) {
+      LOGF("[gempa] API: aktif, alarm + LED merah + semua lampu putih menyala\n");
+    } else {
+      LOGF("[gempa] API: aman, alarm dan lampu kembali normal\n");
+    }
+    applyAlarmOutputs();
+    for (uint8_t i = 0; i < 6; i++) applyLamp(i);
   }
 }
 
@@ -1725,6 +1750,14 @@ void loop() {
 
   rumahAutomate();
   belakangAutomate();
+
+  // Perubahan quakeActive dari respons API dikirim lebih cepat (setelah jeda
+  // minimum antar POST) agar status aktuator di dashboard cepat menyusul.
+  if (quakeReportPending && lastAttemptAt != 0 &&
+      millis() - lastAttemptAt >= MIN_SEND_GAP_MS) {
+    quakeReportPending = false;
+    flushTelemetry();
+  }
 
   if (lastAttemptAt == 0 || millis() - lastAttemptAt >= SEND_INTERVAL_MS) {
 #if SENTRA_USE_TLS && !SENTRA_TLS_INSECURE

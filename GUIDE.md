@@ -339,6 +339,14 @@ alarm bereaksi; tekankan tombol `V2`/`V3`/`V6`/`V8`–`V14` di dashboard dan lih
 reaksi fisiknya. Tombol **Aman**/**Bahaya** pada kartu `V5` memaksa status selama
 1 jam tanpa mengubah bunyi buzzer atau LED alarm.
 
+Uji respons gempa: kirim status `getar` ke `V4` (`status_gempa`) lewat tombol
+**Terjadi Gempa** di kartu `V4` Zona Umum. Dalam satu jendela telemetri
+(maksimal sekitar 10 detik), `dev_rumah` menerima flag `gempa: true` dari API:
+buzzer berbunyi, LED alarm merah berkedip, dan keenam lampu putih `V9`-`V14`
+menyala walaupun di luar jadwal. Bila KY-026 mendeteksi api saat yang sama,
+seluruh lampu putih padam karena prioritas kebakaran. Setelah `V4` kembali
+`aman` (atau override 60 detik berakhir), alarm dan lampu kembali normal.
+
 ---
 
 ## 2. Zona Belakang — ESP32-S3
@@ -489,7 +497,9 @@ Dipasang di board ESP32-DevKit V1 yang sama dengan Zona Jalan.
 
 Uji Zona Umum: goyangkan modul SW-420 → `V3` mencatat kejadian `getar`, `V4` menjadi
 `getar`, lalu kembali `aman` setelah 10 detik tenang. Tombol **Sedang Aman**/**Terjadi
-Gempa** pada kartu `V4` memaksa status gempa selama 60 detik.
+Gempa** pada kartu `V4` memaksa status gempa selama 60 detik. Status `getar` dari
+`V4` juga diteruskan API sebagai flag `gempa: true` ke `dev_rumah` (ESP32-S3),
+sehingga alarm, LED merah, dan seluruh lampu putih rumah ikut bereaksi.
 
 ---
 

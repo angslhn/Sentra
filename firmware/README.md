@@ -35,9 +35,12 @@ Isi folder:
 4. Kejadian kritis (api, tepukan, getaran) dikirim **segera** tanpa menunggu 10 detik.
    Pergantian fase lampu lalu lintas juga dikirim segera karena fase kuning hanya
    5 detik.
-5. Respons POST berisi `commands`; firmware mengeksekusi lalu mengirim `acks` pada
-   paket berikutnya.
-6. Semua otomasi berjalan di perangkat, jadi WiFi/server mati tidak mematikan
+5. Respons POST berisi `commands` dan flag `gempa` (boolean) dari API; firmware
+   mengeksekusi perintah lalu mengirim `acks` pada paket berikutnya.
+6. Pada `dev_rumah`, flag `gempa: true` menyalakan buzzer + LED alarm merah
+   berkedip seperti alarm kebakaran sekaligus memaksa keenam lampu putih menyala.
+   Bila sensor api juga aktif, kebakaran tetap menang dan lampu putih dipadamkan.
+7. Semua otomasi berjalan di perangkat, jadi WiFi/server mati tidak mematikan
    otomasi.
 
 Catatan: firmware **tidak** memakai ArduinoJson dan **tidak** memakai library
@@ -269,6 +272,8 @@ Contoh log sensor pada `dev_rumah` (ESP32-S3):
 [HW-508] buzzer menyala
 [LED-ALARM] LED alarm menyala
 [LED-WHITE] lampu dapur 1 menyala
+[gempa] API: aktif, alarm + LED merah + semua lampu putih menyala
+[gempa] API: aman, alarm dan lampu kembali normal
 [SG-90R] dispenser pakan mendorong (90 derajat)
 [pakan] mulai memberi pakan
 ```
@@ -299,6 +304,7 @@ Konteks yang dipakai di kedua sketch:
 | `[pakan]`     | Mulai memberi pakan, selesai, jadwal dilewati                            |
 | `[pompa]`     | Pompa menyala atau berhenti (dengan kelembapan tanah dan jeda)           |
 | `[alarm]`     | Reset alarm dari dashboard                                               |
+| `[gempa]`     | Flag `gempa` dari API berubah: respons alarm/lampu aktif atau kembali normal |
 
 Catatan: `WIFI_PASSWORD`, `DASHBOARD_SECRET_KEY`, dan `ID_DASHBOARD` **tidak
 pernah** dicetak ke Serial Monitor.
@@ -352,6 +358,7 @@ tanpa menyentuh server.
 | Garasi              | buka bila jarak < 100 cm, tutup 10 detik setelah terbuka, tahan bila < 20 cm |
 | Override manual     | 1 jam, lalu otomasi mengambil alih (garasi 60 detik)                 |
 | Override status     | `status.set` pada `V5`/`V16` berlaku 1 jam, lalu nilai otomatis kembali |
+| Respons gempa       | Flag `gempa: true` dari API: buzzer + LED alarm merah berkedip, keenam lampu putih menyala; api tetap memadamkan lampu |
 | Pakan               | 08.00, 13.00, 18.00; dilewati bila sudah diberi dalam 60 menit       |
 | Servo pakan         | dorong 90° selama 700 ms, lalu kembali 700 ms                        |
 | Penyiraman          | pompa nyala < 30%, mati ≥ 45%, maksimum 60 detik, jeda 10 menit      |
@@ -367,7 +374,7 @@ tanpa menyentuh server.
 | Palang pintu   | tertutup 0°, terbuka 90°; naik saat lampu hijau, turun saat merah/kuning |
 | Tepukan        | memaksa lampu langsung merah; debounce 1 detik, jeda minimum 10 detik antar paksa merah |
 | Override dashboard | fase lampu (`status.set` V0), status gempa (`status.set` V4), atau palang (`relay.set`/`door.set` V1) berlaku 60 detik, lalu otomasi mengambil alih |
-| Getaran        | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang |
+| Getaran        | laporan maksimum tiap 5 detik, kembali `aman` setelah 10 detik tenang; status `getar` diteruskan API sebagai `gempa: true` ke `dev_rumah` |
 
 ---
 
@@ -391,7 +398,7 @@ tanpa menyentuh server.
 6. **Fitur suara/AI belum ada.** GPIO 15–18 disisakan, tetapi belum ada kode suara
    atau perintah suara di firmware.
 7. **Penggunaan flash cukup tinggi.** Hasil kompilasi terakhir: `dev_rumah`
-   1.115.574 byte (85% dari 1,3 MB) dan `dev_jalan` 1.107.367 byte (84%). Penyebab
+   1.120.402 byte (85% dari 1,3 MB) dan `dev_jalan` 1.116.031 byte (85%). Penyebab
    utamanya WiFi + TLS. Bila nanti menambah fitur (misalnya suara), pilih skema
    partisi **Huge APP (3MB No OTA)** di Arduino IDE agar tidak kehabisan ruang
    aplikasi.
@@ -401,6 +408,12 @@ tanpa menyentuh server.
    didukung karena tidak ada channel event arah `out` atau jadwal di board ini.
    `dev_rumah` menerima `status.set` khusus `V5` (`status_api`) dan `V16`
    (`status_pakan`).
+9. **Respons gempa `dev_rumah` bergantung pada API.** Status `getar` dari
+   `dev_jalan` diteruskan API sebagai flag `gempa: true` selama 30 detik sejak
+   laporan terakhir. `dev_rumah` membaca flag itu saat POST telemetri, sehingga
+   reaksi fisik dapat tertunda sampai sekitar 10 detik (satu jendela kirim).
+   Bila laporan `getar` berhenti lebih dari 30 detik, API mengirim `gempa: false`
+   dan alarm serta lampu kembali normal.
 
 ---
 

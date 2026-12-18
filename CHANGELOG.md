@@ -8,6 +8,13 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
 
 ### Ditambahkan
 
+- Respons `POST /api/telemetry` membawa flag `gempa` (boolean) dari API. Saat
+  `gempa` bernilai `true`, firmware `dev_rumah` (ESP32-S3) menyalakan buzzer dan
+  LED alarm merah berkedip seperti alarm kebakaran serta memaksa keenam lampu
+  putih (`V9`-`V14`) menyala agar jalur keluar tetap terang. Kebakaran tetap
+  menjadi prioritas dan memadamkan seluruh lampu putih; saat `gempa` kembali
+  `false`, alarm dan lampu kembali mengikuti jadwal/override. Firmware
+  `dev_jalan` tidak berubah.
 - Tombol override pada setiap kartu channel berjenis **status**. Dashboard
   mengirim command `status.set` dengan nilai enum mentah (`red`, `aman`,
   `memberi`, dan seterusnya), tetapi tombol menampilkan label Indonesia

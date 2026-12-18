@@ -41,6 +41,11 @@ const CHANNEL_VALUE_LABELS: Record<string, Record<string, string>> = {
     yellow: 'Kuning',
     green: 'Hijau',
   },
+  lampu_lalu_lintas: {
+    red: 'Merah',
+    yellow: 'Kuning',
+    green: 'Hijau',
+  },
   status_api: {
     aman: 'Aman',
     bahaya: 'Bahaya',
@@ -89,14 +94,24 @@ export const formatChannelName = (key: string): string => {
 }
 
 /**
- * Menerjemahkan nilai status channel menjadi label tampilan yang lebih jelas.
- * Nilai yang tidak memiliki pemetaan dikembalikan apa adanya.
+ * Menerjemahkan nilai status channel menjadi label tampilan. Label kustom
+ * dari konfigurasi channel dipakai lebih dulu, lalu label bawaan dashboard,
+ * dan terakhir nilai mentah apa adanya.
  *
  * @param key - key internal channel.
  * @param value - nilai status mentah dari perangkat.
+ * @param enumLabels - pemetaan label kustom channel, bila ada.
  * @returns label tampilan untuk nilai tersebut.
  */
-export const formatChannelValueLabel = (key: string, value: string): string => {
+export const formatChannelValueLabel = (
+  key: string,
+  value: string,
+  enumLabels?: Record<string, string> | null,
+): string => {
+  const custom = enumLabels?.[value]?.trim()
+
+  if (custom !== undefined && custom.length > 0) return custom
+
   const labels = CHANNEL_VALUE_LABELS[key.trim().toLowerCase()]
   return labels?.[value] ?? value
 }

@@ -225,7 +225,8 @@ Hal wajib diperhatikan:
      `suhu_ruang`); hanya label internal.
    - **Jenis channel**: Sensor (Angka; widget Grafik garis/Gauge; isi Satuan,
      Min/Max) · Aktuator (Boolean; Saklar; isi Label nyala/mati) · Status (Teks;
-     Status; isi **Nilai status** 2–20 nilai dipisah koma, peka huruf besar/kecil) ·
+     Status; isi **Nilai status** 2–20 nilai dipisah koma, peka huruf besar/kecil;
+     opsional isi **Label** tiap nilai, mis. `yellow` → `Kuning`) ·
      Event (Boolean; Tombol; pilih **Arah interaksi** wajib: Masuk saja `in` / Keluar
      saja `out` / Dua arah).
    - Urutan penambahan bebas; nama `Vn` dan jenisnya harus cocok dengan tabel zona.
@@ -529,6 +530,7 @@ Daftar periksa:
 | Gagal TLS (`setCACert`/sertifikat tidak valid) | `SENTRA_ROOT_CA` harus berisi root CA penerbit (bukan sertifikat leaf). Cek jam perangkat lewat log `[waktu]`; bila jam belum sinkron, firmware menahan pengiriman sampai NTP berhasil. |
 | Online, tetapi widget kosong | Nama channel harus persis `V0`…`Vn` (huruf `V` besar); jenis channel harus cocok dengan isi firmware; nilai status harus ada di `enum_values`. Channel yang belum terdaftar diabaikan server (`invalid_channels`). |
 | Nilai status tidak berubah | Pastikan daftar `Nilai status` di form persis (peka huruf besar/kecil), mis. `aman, bahaya` atau `red, yellow, green`. |
+| Label status tidak sesuai keinginan | Ubah channel di **Pengaturan → Perangkat → Kelola** lalu isi **Label** untuk tiap nilai status (mis. `yellow` → `Kuning`). Nilai yang dikirim perangkat tetap nilai mentah `enum_values`. |
 | Sensor angka tidak terisi | Cek wiring `DATA`/`AO`/`TRIG`/`ECHO`, rel 3V3/5V, dan pembagi HC-SR04. DHT22 dibaca tiap 2 detik; tunggu ≥ 2 siklus kirim. |
 | Aktuator tidak bergerak | Cek kabel `SIG`, catu 5 V eksternal, GND bersama, dan level aktif (`*_ACTIVE_LEVEL`). Lihat status perintah di halaman perangkat. |
 | Nilai terbalik (nyala saat harus mati) | Ubah konstanta `*_ACTIVE_LEVEL` atau `*_ACTIVE_LOW` di Bagian 1 sketch, lalu upload ulang. |

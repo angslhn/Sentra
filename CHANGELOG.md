@@ -17,6 +17,11 @@ Semua perubahan penting pada proyek ini dicatat di berkas ini. Format mengikuti
   dan `V16` (`status_pakan`) dengan override 1 jam; `dev_jalan` menerima untuk
   `V0` (`lampu_ryg`) dan `V4` (`status_gempa`) dengan override 60 detik.
   `alarm.reset` membersihkan override status.
+- Label tampilan nilai channel status dapat dikustomisasi per channel lewat
+  form **Pengaturan → Perangkat → Kelola** (`enum_labels`, mis. `yellow` →
+  `Kuning`). API menyimpan pemetaan ke database dan memvalidasi key terhadap
+  `enum_values`; dashboard memakai label kustom lebih dulu, lalu label bawaan,
+  lalu nilai mentah. Payload perangkat tetap memakai nilai enum mentah.
 - Firmware perangkat sebagai **dua sketch terpisah**: `firmware/esp32-s3/esp32-s3.ino`
   untuk `dev_rumah` (sektor Rumah + Belakang) dan
   `firmware/esp32-devkitv1/esp32-devkitv1.ino` untuk `dev_jalan` (sektor Jalan +

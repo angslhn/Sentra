@@ -95,6 +95,7 @@ export type Channel = {
   min_value: number | null
   max_value: number | null
   enum_values: string[] | null
+  enum_labels: Record<string, string> | null
   true_label: string | null
   false_label: string | null
   direction: ChannelDirection | null
@@ -123,6 +124,7 @@ export type CreateChannelInput = {
   min?: number | null
   max?: number | null
   enum_values?: string[] | null
+  enum_labels?: Record<string, string> | null
   true_label?: string | null
   false_label?: string | null
   direction?: ChannelDirection | null

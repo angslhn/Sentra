@@ -44,7 +44,7 @@ const ChannelTile = ({
 
   const currentText = (raw: unknown): string =>
     typeof raw === 'string'
-      ? formatChannelValueLabel(channel.key, raw)
+      ? formatChannelValueLabel(channel.key, raw, channel.enum_labels)
       : displayValue(raw)
 
   const series = history
@@ -167,7 +167,7 @@ const ChannelTile = ({
                       disabled={disabled || busy}
                       aria-pressed={current === option}
                     >
-                      {formatChannelValueLabel(channel.key, option)}
+                      {formatChannelValueLabel(channel.key, option, channel.enum_labels)}
                     </button>
                   ),
                 )}

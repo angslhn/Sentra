@@ -356,6 +356,9 @@ telemetri karena berada pada board yang sama.
 2. Nilai `status` harus **persis** salah satu `enum_values` (peka huruf besar/kecil).
 3. `direction` hanya diisi untuk `kind: event`; `enum_values` hanya untuk `kind: status`.
 4. Untuk `actuator` bertipe boolean, `true` berarti **aktif/terbuka/nyala**.
+5. Label tampilan nilai status diatur lewat `enum_labels` per channel (mis.
+   `yellow` → `Kuning`). Bila kosong, dashboard memakai label bawaan lalu nilai
+   mentah; payload perangkat tetap memakai nilai mentah `enum_values`.
 
 ---
 

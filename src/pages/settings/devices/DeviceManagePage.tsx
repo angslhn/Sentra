@@ -252,7 +252,11 @@ const DeviceManagePage = (): ReactElement => {
                             ? '—'
                             : channelDirectionLabel[channel.direction])}
                         {channel.kind === 'status' &&
-                          `${channel.enum_values?.length ?? 0} nilai`}
+                          `${channel.enum_values?.length ?? 0} nilai${
+                            Object.keys(channel.enum_labels ?? {}).length > 0
+                              ? `, ${Object.keys(channel.enum_labels ?? {}).length} label kustom`
+                              : ''
+                          }`}
                         {channel.kind === 'actuator' &&
                           `${channel.true_label ?? 'Nyala'} / ${channel.false_label ?? 'Mati'}`}
                       </td>

@@ -9,6 +9,7 @@ import {
   channelDataTypeLabel,
   channelDirectionLabel,
   channelKindLabel,
+  formatChannelValueLabel,
 } from '@/helpers/labels'
 import * as ChannelService from '@/services/channel'
 
@@ -74,12 +75,15 @@ const ChannelForm = ({
   const [min, setMin] = useState(toNumberText(editing?.min_value))
   const [max, setMax] = useState(toNumberText(editing?.max_value))
   const [enumText, setEnumText] = useState(editing?.enum_values?.join(', ') ?? '')
+  const [enumLabels, setEnumLabels] = useState<Record<string, string>>(editing?.enum_labels ?? {})
   const [trueLabel, setTrueLabel] = useState(editing?.true_label ?? '')
   const [falseLabel, setFalseLabel] = useState(editing?.false_label ?? '')
   const [direction, setDirection] = useState<ChannelDirection | ''>(editing?.direction ?? '')
 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const enumOptions = Array.from(new Set(splitValues(enumText)))
 
   const widgetOptions: SelectOption<ChannelWidget>[] =
     kind === 'sensor'
@@ -143,6 +147,14 @@ const ChannelForm = ({
       if (new Set(values).size !== values.length) {
         return 'Nilai status tidak boleh duplikat.'
       }
+
+      if (
+        values.some(
+          (item: string): boolean => (enumLabels[item] ?? '').trim().length > 40,
+        )
+      ) {
+        return 'Setiap label status maksimal 40 karakter.'
+      }
     }
 
     if (kind === 'sensor') {
@@ -167,6 +179,7 @@ const ChannelForm = ({
     setMin('')
     setMax('')
     setEnumText('')
+    setEnumLabels({})
     setTrueLabel('')
     setFalseLabel('')
   }
@@ -187,6 +200,12 @@ const ChannelForm = ({
     // Field opsional yang tidak relevan dihilangkan sepenuhnya: validator
     // backend hanya menerima `enum_values`/`direction` sebagai nilai sah,
     // bukan `null`.
+    const statusLabels = Object.fromEntries(
+      enumOptions
+        .map((value: string): [string, string] => [value, (enumLabels[value] ?? '').trim()])
+        .filter(([, label]: [string, string]): boolean => label.length > 0),
+    )
+
     const payload: CreateChannelInput = {
       channel: channel.trim(),
       key: key.trim(),
@@ -196,7 +215,12 @@ const ChannelForm = ({
       unit: unit.trim() === '' ? null : unit.trim(),
       min: kind === 'sensor' && min.trim() !== '' ? Number(min) : null,
       max: kind === 'sensor' && max.trim() !== '' ? Number(max) : null,
-      ...(kind === 'status' ? { enum_values: splitValues(enumText) } : {}),
+      ...(kind === 'status'
+        ? {
+            enum_values: enumOptions,
+            enum_labels: Object.keys(statusLabels).length > 0 ? statusLabels : null,
+          }
+        : {}),
       ...(kind === 'actuator'
         ? {
             true_label: trueLabel.trim() === '' ? null : trueLabel.trim(),
@@ -341,18 +365,54 @@ const ChannelForm = ({
       )}
 
       {kind === 'status' && (
-        <Field
-          label="Nilai status"
-          hint="2–20 nilai, dipisahkan koma atau baris baru. Case-sensitive, maks. 32 karakter."
-        >
-          <textarea
-            className="textarea mono"
-            value={enumText}
-            onChange={(event): void => setEnumText(event.target.value)}
-            rows={3}
-            placeholder="siaga, aktif, gangguan"
-          />
-        </Field>
+        <>
+          <Field
+            label="Nilai status"
+            hint="2–20 nilai, dipisahkan koma atau baris baru. Case-sensitive, maks. 32 karakter."
+          >
+            <textarea
+              className="textarea mono"
+              value={enumText}
+              onChange={(event): void => setEnumText(event.target.value)}
+              rows={3}
+              placeholder="siaga, aktif, gangguan"
+            />
+          </Field>
+
+          {enumOptions.length > 0 && (
+            <div className="form-grid form-grid-3">
+              {enumOptions.map(
+                (value: string): ReactElement => (
+                  <Field
+                    key={value}
+                    label={`Label "${value}"`}
+                    hint="Opsional; tampil di dashboard sebagai pengganti nilai mentah."
+                  >
+                    <input
+                      className="input"
+                      type="text"
+                      value={enumLabels[value] ?? ''}
+                      onChange={(event): void => {
+                        const next = event.target.value
+
+                        setEnumLabels(
+                          (
+                            current: Record<string, string>,
+                          ): Record<string, string> => ({
+                            ...current,
+                            [value]: next,
+                          }),
+                        )
+                      }}
+                      placeholder={formatChannelValueLabel(key, value)}
+                      maxLength={40}
+                    />
+                  </Field>
+                ),
+              )}
+            </div>
+          )}
+        </>
       )}
 
       {error !== null && <Alert tone="error">{error}</Alert>}
